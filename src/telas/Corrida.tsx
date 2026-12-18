@@ -17,7 +17,7 @@ export function Corrida({ lista, abre }: { lista: Corredor[]; abre: (id: string)
             <>
               <span className="placa"><b>{i + 1}º</b><span className="quem"><strong>{c.nome || 'Sem nome'}{c.eu && ' (você)'}</strong><small>{c.detalhe}</small></span><span className="valor">{c.xp} XP</span></span>
               <span className="pista">
-                <span className="corredor" style={{ '--p': c.xp / meta, '--atraso': `${-(i % 5) * 0.13}s` } as CSSProperties}>
+                <span className="corredor" style={{ '--p': c.xp / meta } as CSSProperties}>
                   <Passaro visual={c.visual ?? VISUAL} humor={i === 0 && c.xp > 0 ? 'canta' : 'feliz'} />
                 </span>
               </span>

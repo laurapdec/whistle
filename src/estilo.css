@@ -178,9 +178,8 @@ progress::-moz-progress-bar { background: var(--amarelo); }
   repeating-conic-gradient(var(--mascara) 0 25%, #fff 0 50%) right 12px bottom 0 / 14px 14px repeat-y,
   linear-gradient(#b9834f, #b9834f) left bottom / 100% 14px no-repeat; }
 .corredor { position: absolute; bottom: 3px; left: calc(6px + var(--p) * (100% - 96px)); width: 72px; transition: left .8s ease-out; animation: larga 1.1s ease-out; }
-.corredor .passaro { width: 72px; animation: corre .42s ease-in-out var(--atraso) infinite alternate; transform-origin: 50% 100%; }
+.corredor .passaro { width: 72px; }
 @keyframes larga { from { left: 6px; } }
-@keyframes corre { from { transform: rotate(-4deg); } to { transform: translateY(-4px) rotate(4deg); } }
 .quem { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .quem small { display: block; color: var(--dorso); font-weight: 450; }
 .valor { font-weight: 750; white-space: nowrap; font-variant-numeric: tabular-nums; }
