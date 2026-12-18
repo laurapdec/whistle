@@ -39,7 +39,7 @@ export function App() {
       <header>
         <div className="barra">
           <p className="marca">Whistle</p>
-          {xp > 0 && <p className="pontos"><span>{dias} {dias === 1 ? 'dia seguido' : 'dias seguidos'}</span><span>{xp} XP</span></p>}
+          <p className="pontos"><span>{dias} {dias === 1 ? 'dia seguido' : 'dias seguidos'}</span><span>{xp} XP</span></p>
         </div>
         <h1>Que pássaro é esse?</h1>
         <p className="sub">Aprenda a reconhecer as aves do Brasil pelo canto.</p>
