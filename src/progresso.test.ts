@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { codifica, decodifica, junta, ranking, semanaDe, type Cartao } from './amigos'
 import type { Especie } from './licao'
-import { compraGelo, conclui, diaDe, ganhos, interpreta, meuCartao, missoes, paraRevisar, viraDia } from './progresso'
+import { juntaConta, paraNuvem, une, compraGelo, conclui, diaDe, ganhos, interpreta, meuCartao, missoes, paraRevisar, viraDia } from './progresso'
 
 const HOJE = 20001 // ímpar: a terceira missão é "acerte 5 seguidas"
 const zero = interpreta(null, HOJE)
@@ -99,5 +99,35 @@ describe('amigos', () => {
     expect(eu.xpSemana).toBe(12)
     expect(ranking(eu, [{ ...c, dia: seg }], seg).map((x) => x.nome)).toEqual(['Zé 🐦', 'Eu'])
     expect(ranking(eu, [{ ...c, dia: seg - 1 }], seg).map((x) => x.nome)).toEqual(['Eu', 'Zé 🐦'])
+  })
+})
+
+describe('conta em vários aparelhos', () => {
+  const joga = (p: typeof zero, ids: number[], dia: number, em: number) => ({ ...conclui(p, ok(ids, [], 5), dia), em })
+  const base = { ...joga(zero, [1], HOJE, 100), dono: 'ana', nome: 'Ana', regiao: 'sul' as const }
+  it('junta lições feitas em dois aparelhos', () => {
+    const a = joga(base, [2], HOJE + 1, 200), b = { ...joga(base, [3], HOJE + 1, 300), regiao: 'norte' as const }
+    const u = une(a, b)
+    expect(Object.keys(u.aves)).toEqual(['1', '2', '3'])
+    expect(u).toMatchObject({ xp: 40, sequencia: 2, regiao: 'sul', sementes: b.sementes })
+    expect(paraNuvem(une(u, b))).toBe(paraNuvem(u))
+    expect(paraNuvem(une(b, a))).toBe(paraNuvem(u))
+  })
+  it('comparar com a cópia guardada na conta não acusa diferença', () => {
+    const volta = interpreta(paraNuvem(base), HOJE)
+    expect(paraNuvem(juntaConta(base, volta, 'ana', HOJE))).toBe(paraNuvem(volta))
+  })
+  it('entrar em um celular novo recupera sementes e sequência', () => {
+    const remoto = { ...base, sementes: 300, gelos: 2, sequencia: 9, xp: 900 }
+    const visita = { ...joga(zero, [7], HOJE, 999), regiao: 'norte' as const, nome: 'Outra' }
+    const p = juntaConta(visita, remoto, 'ana', HOJE)
+    expect(p).toMatchObject({ sementes: 300, gelos: 2, sequencia: 9, xp: 900, nome: 'Ana', regiao: 'norte', dono: 'ana' })
+    expect(Object.keys(p.aves)).toEqual(['1', '7'])
+  })
+  it('conta nova leva o progresso do aparelho, mas não o de outra pessoa', () => {
+    expect(juntaConta({ ...base, dono: '' }, null, 'ana', HOJE)).toMatchObject({ xp: 20, dono: 'ana' })
+    expect(juntaConta(base, null, 'beto', HOJE)).toMatchObject({ xp: 0, aves: {}, dono: 'beto', nome: '' })
+    expect(juntaConta(base, null, 'beto', HOJE, 'Beto').nome).toBe('Beto')
+    expect(juntaConta(base, { ...base, nome: 'Ana Maria', em: 500 }, 'ana', HOJE, 'Aninha').nome).toBe('Ana Maria')
   })
 })

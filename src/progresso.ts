@@ -23,6 +23,10 @@ export interface Progresso {
   nome: string
   amigos: Cartao[]
   efeitos: boolean
+  /** Momento da última lição ou compra: decide qual aparelho tem o dado mais novo */
+  em: number
+  /** Conta à qual este progresso pertence, ou vazio */
+  dono: string
 }
 export interface Resultado { ids: number[]; erradas: ReadonlySet<number>; acertos: number; total: number; seguidas: number; desafio?: string }
 export interface Ganhos { xp: number; sementes: number; missoes: string[]; primeiraDoDia: boolean }
@@ -72,6 +76,8 @@ export function interpreta(texto: string | null, hoje: number): Progresso {
     nome: typeof p.nome === 'string' ? limpaNome(p.nome) : '',
     amigos: lista(p.amigos).map(valida).filter((a) => a !== null),
     efeitos: p.efeitos !== false,
+    em: num(p.em),
+    dono: typeof p.dono === 'string' ? p.dono : '',
   }
 }
 
@@ -152,6 +158,38 @@ export function paraRevisar(p: Progresso, especies: Especie[], hoje: number): Es
 }
 export const proximaRevisao = (pendentes: Especie[]) => pendentes.slice(0, POR_REVISAO)
 
+/** Junta o progresso de dois aparelhos da mesma conta. `local` manda nas preferências e nos empates. */
+export function une(local: Progresso, outro: Progresso): Progresso {
+  const base = local.em > outro.em || (local.em === outro.em && local.ultimoDia >= outro.ultimoDia) ? local : outro
+  const resto = base === local ? outro : local
+  const recente = resto.ultimoDia > base.ultimoDia ? resto : base
+  const dias = { ...resto.dias }
+  for (const [d, x] of Object.entries(base.dias)) dias[Number(d)] = Math.max(x, dias[Number(d)] ?? 0)
+  return {
+    ...base, regiao: local.regiao, efeitos: local.efeitos, dono: local.dono, amigos: local.amigos,
+    nome: base.nome || resto.nome, xp: Math.max(base.xp, resto.xp), recorde: Math.max(base.recorde, resto.recorde),
+    sequencia: recente.sequencia, ultimoDia: recente.ultimoDia, hoje: resto.hoje.dia > base.hoje.dia ? resto.hoje : base.hoje,
+    aves: { ...resto.aves, ...base.aves }, dias,
+    congelados: [...new Set([...base.congelados, ...resto.congelados])].sort((a, b) => a - b),
+    desafios: [...new Set([...base.desafios, ...resto.desafios])].sort(),
+  }
+}
+
+/** Progresso deste aparelho depois de ler o da conta. `apelido` é o nome escolhido ao criar a conta. */
+export function juntaConta(local: Progresso, remoto: Progresso | null, conta: string, hoje: number, apelido = ''): Progresso {
+  let p: Progresso
+  if (local.dono && local.dono !== conta) {
+    // O que está aqui é de outra pessoa: não mistura
+    p = { ...(remoto ?? interpreta(null, hoje)), regiao: local.regiao, efeitos: local.efeitos }
+  } else if (!remoto) p = local
+  else p = une(local.dono ? local : { ...local, em: -1, ultimoDia: Math.min(local.ultimoDia, remoto.ultimoDia || local.ultimoDia) }, remoto)
+  if (!remoto && apelido) p = { ...p, nome: limpaNome(apelido) }
+  return viraDia({ ...p, dono: conta }, hoje)
+}
+
+/** Parte que vai para a conta, em texto, para comparar e guardar. */
+export const paraNuvem = (p: Progresso) => JSON.stringify({ ...p, regiao: null, efeitos: true, amigos: [], dono: '' })
+
 export function useProgresso() {
   const [p, setP] = useState(() => {
     let texto: string | null = null
@@ -170,11 +208,12 @@ export function useProgresso() {
   }, [])
   return {
     p, hoje,
-    muda: (parte: Partial<Pick<Progresso, 'regiao' | 'nome' | 'efeitos' | 'amigos'>>) => setP((x) => ({ ...x, ...parte })),
-    compra: () => setP(compraGelo),
+    muda: (parte: Partial<Pick<Progresso, 'regiao' | 'nome' | 'efeitos' | 'amigos'>>) => setP((x) => ({ ...x, ...parte, em: parte.nome === undefined ? x.em : Date.now() })),
+    compra: () => setP((x) => { const y = compraGelo(x); return y === x ? x : { ...y, em: Date.now() } }),
+    aplica: setP,
     adiciona: (c: Cartao) => setP((x) => ({ ...x, amigos: junta(x.amigos, c) })),
     concluiLicao: (r: Resultado): Ganhos => {
-      const dia = diaDe(), novo = conclui(p, r, dia)
+      const dia = diaDe(), novo = { ...conclui(p, r, dia), em: Date.now() }
       setHoje(dia); setP(novo)
       return ganhos(p, novo, dia)
     },

@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react'
 import { decodifica, type Cartao } from './amigos'
 import dados from './catalogo.json'
 import { daRegiao, REGIOES, type Especie, type Regiao } from './licao'
+import { aceitaConvite, temNuvem, useNuvem, verConvite, type Convite } from './nuvem'
 import { Bento, curto, Folha, Icone, plural, type NomeIcone } from './pecas'
 import { useProgresso } from './progresso'
 import { Revisao } from './Revisao'
 import { para } from './som'
 import { TelaLicao } from './TelaLicao'
-import { Amigos } from './telas/Amigos'
+import { Amigos, AmigosAoVivo } from './telas/Amigos'
 import { Aprender, type Aula } from './telas/Aprender'
 import { Colecao } from './telas/Colecao'
 import { Missoes } from './telas/Missoes'
@@ -18,6 +19,32 @@ const regioes = Object.entries(REGIOES) as [Regiao, string][]
 const ABAS = { aprender: 'Aprender', colecao: 'Coleção', missoes: 'Missões', amigos: 'Amigos', perfil: 'Perfil' } satisfies Partial<Record<NomeIcone, string>>
 type Aba = keyof typeof ABAS
 const leAba = (): Aba => { const h = location.hash.slice(1); return Object.hasOwn(ABAS, h) ? (h as Aba) : 'aprender' }
+
+// O convite espera a pessoa escolher a região e criar a conta, mesmo se ela recarregar a página
+const CONVITE = 'whistle-convite'
+const leConvite = () => { try { return localStorage.getItem(CONVITE) ?? '' } catch { return '' } }
+const guardaConvite = (c: string) => { try { if (c) localStorage.setItem(CONVITE, c); else localStorage.removeItem(CONVITE) } catch { /* modo privado */ } }
+
+/** Convite recebido por quem já está com a conta aberta. */
+function Aceitar({ codigo, fecha }: { codigo: string; fecha: (aceitou: boolean) => void }) {
+  const [c, setC] = useState<Convite | null | 'carregando' | 'erro'>('carregando')
+  const busca = () => { setC('carregando'); verConvite(codigo).then(setC, () => setC('erro')) }
+  useEffect(busca, [codigo])
+  if (c === 'carregando') return null
+  const [titulo, texto] = c === 'erro' ? ['Sem conexão', 'Não consegui abrir o convite. Confira a internet e tente de novo.']
+    : !c ? ['Convite com problema', 'Este link não vale mais. Peça para seu amigo mandar de novo.']
+    : c.sou_eu ? ['Este link é seu', 'Mande para um amigo: quando ele aceitar, vocês aparecem no ranking um do outro.']
+    : c.ja_amigo ? ['Vocês já são amigos', `${c.nome || 'Seu amigo'} já está no seu ranking.`]
+    : [`Jogar com ${c.nome || 'seu amigo'}?`, 'Vocês vão aparecer no ranking da semana um do outro.']
+  return (
+    <Folha titulo={titulo} aoFechar={() => fecha(false)}>
+      <p>{texto}</p>
+      {c === 'erro' ? <button className="principal" onClick={busca}>Tentar de novo</button>
+        : c && !c.sou_eu && !c.ja_amigo ? <button className="principal" onClick={() => aceitaConvite(codigo).then((ok) => (ok ? fecha(true) : setC(null)), () => setC('erro'))}>Aceitar</button>
+        : <button className="principal" onClick={() => fecha(false)}>Entendi</button>}
+    </Folha>
+  )
+}
 
 function Regioes({ atual, escolhe }: { atual: Regiao | null; escolhe: (r: Regiao) => void }) {
   return (
@@ -30,17 +57,25 @@ function Regioes({ atual, escolhe }: { atual: Regiao | null; escolhe: (r: Regiao
 }
 
 export function App() {
-  const { p, hoje, muda, compra, adiciona, concluiLicao } = useProgresso()
+  const { p, hoje, muda, compra, adiciona, concluiLicao, aplica } = useProgresso()
+  const nuvem = useNuvem(p, aplica)
   const [aba, setAba] = useState(leAba)
   const [curadoria, setCuradoria] = useState(location.hash === '#revisar')
   const [aula, setAula] = useState<Aula | null>(null)
+  const [versaoAmigos, setVersaoAmigos] = useState(0)
   const [trocaRegiao, setTrocaRegiao] = useState(false)
   const [convite, setConvite] = useState<Cartao | 'invalido' | null>(null)
+  const [codigo, setCodigo] = useState(leConvite)
 
   useEffect(() => {
     const f = () => {
       if (location.hash.startsWith('#amigo=')) {
-        setConvite(decodifica(location.hash.slice(7)) ?? 'invalido')
+        setConvite((!temNuvem && decodifica(location.hash.slice(7))) || 'invalido')
+        history.replaceState(null, '', '#amigos')
+      }
+      if (location.hash.startsWith('#convite=') && temNuvem) {
+        const c = location.hash.slice(9)
+        guardaConvite(c); setCodigo(c)
         history.replaceState(null, '', '#amigos')
       }
       setCuradoria(location.hash === '#revisar')
@@ -87,8 +122,8 @@ export function App() {
         {aba === 'aprender' && <Aprender p={p} hoje={hoje} especies={especies} comeca={comeca} />}
         {aba === 'colecao' && <Colecao p={p} especies={especies} />}
         {aba === 'missoes' && <Missoes p={p} hoje={hoje} compra={compra} />}
-        {aba === 'amigos' && <Amigos p={p} hoje={hoje} muda={muda} />}
-        {aba === 'perfil' && <Perfil p={p} muda={muda} />}
+        {aba === 'amigos' && (temNuvem ? <AmigosAoVivo key={versaoAmigos} p={p} nuvem={nuvem} convidado={!!codigo} /> : <Amigos p={p} hoje={hoje} muda={muda} />)}
+        {aba === 'perfil' && <Perfil p={p} muda={muda} nuvem={nuvem} criaConta={() => vai('amigos')} />}
       </main>
       <nav className="abas" aria-label="Páginas">
         {(Object.entries(ABAS) as [Aba, string][]).map(([a, nome]) => (
@@ -102,9 +137,15 @@ export function App() {
           <p className="apoio">O que você já aprendeu vale em todas as regiões.</p>
         </Folha>
       )}
+      {codigo && nuvem.conta && nuvem.codigo && (
+        <Aceitar codigo={codigo} fecha={(aceitou) => {
+          guardaConvite(''); setCodigo('')
+          if (aceitou) { setVersaoAmigos((n) => n + 1); vai('amigos') }
+        }} />
+      )}
       {convite && (
         <Folha titulo={convite === 'invalido' ? 'Convite com problema' : convite.id === p.id ? 'Este link é seu' : `Adicionar ${convite.nome}?`} aoFechar={() => setConvite(null)}>
-          {convite === 'invalido' ? <p>Este link está incompleto. Peça para seu amigo mandar de novo.</p>
+          {convite === 'invalido' ? <p>{temNuvem ? 'Este link é da versão antiga. Peça para seu amigo mandar um convite novo.' : 'Este link está incompleto. Peça para seu amigo mandar de novo.'}</p>
             : convite.id === p.id ? <p>Mande para um amigo: ao abrir, ele te adiciona no ranking dele.</p>
             : <p>{convite.nome} fez {convite.xpSemana} XP nesta semana e conhece {plural(convite.aves, 'pássaro', 'pássaros')}.</p>}
           {convite !== 'invalido' && convite.id !== p.id

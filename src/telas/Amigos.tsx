@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { codifica, limpaNome, ranking, type Cartao } from '../amigos'
+import { removeAmigo, useRanking, type Jogador, type Nuvem } from '../nuvem'
 import { Bento, Folha, Icone, plural } from '../pecas'
 import { meuCartao, type Progresso } from '../progresso'
+import { FormConta } from './Conta'
 
 const cor = (id: string) => ['#f6c915', '#8fc9a3', '#e9a08f', '#a9cbe0', '#d3bfa9'][id.charCodeAt(0) % 5]
 export const Avatar = ({ c }: { c: Pick<Cartao, 'id' | 'nome'> }) =>
@@ -18,22 +20,86 @@ export function CampoNome({ nome, salva, botao }: { nome: string; salva: (n: str
   )
 }
 
+/** Abre o compartilhar do celular; no computador, copia. Devolve o aviso para mostrar. */
+async function compartilha(nome: string, url: string): Promise<string> {
+  const text = `${nome} te chamou para aprender cantos de pássaros no Whistle!`
+  try {
+    if (navigator.share) { await navigator.share({ title: 'Whistle', text, url }); return '' }
+    await navigator.clipboard.writeText(`${text} ${url}`)
+    return 'Link copiado. Cole na conversa com seu amigo.'
+  } catch (e) {
+    return (e as Error).name === 'AbortError' ? '' : `Não consegui compartilhar. Copie o link: ${url}`
+  }
+}
+const pagina = () => `${location.origin}${location.pathname}`
+
+/** Com conta: ranking que atualiza sozinho. */
+export function AmigosAoVivo({ p, nuvem, convidado }: { p: Progresso; nuvem: Nuvem; convidado: boolean }) {
+  const { lista, erro, busca } = useRanking(nuvem.conta, nuvem.estado)
+  const [aviso, setAviso] = useState('')
+  const [aberto, setAberto] = useState<Jogador | null>(null)
+
+  if (nuvem.conta === undefined) return <div className="pagina"><h1>Amigos</h1><p className="apoio">Carregando...</p></div>
+  if (!nuvem.conta) {
+    return (
+      <div className="pagina">
+        <h1>Amigos</h1>
+        <div className="vazio"><Bento humor="canta" /><p>{convidado ? 'Um amigo te chamou! Crie sua conta para entrar no ranking com ele.' : 'Com uma conta, você disputa a semana com seus amigos e não perde o progresso se trocar de celular.'}</p></div>
+        <FormConta nome={p.nome} />
+      </div>
+    )
+  }
+  return (
+    <div className="pagina">
+      <h1>Ranking da semana</h1>
+      <p className="apoio">Atualiza sozinho e começa de novo toda segunda.</p>
+      {(erro || nuvem.estado === 'erro') && <p className="aviso" role="alert">Sem conexão com o servidor. Seu jogo está guardado no aparelho. <button className="texto" onClick={() => { void nuvem.sincroniza(); void busca() }}>Tentar de novo</button></p>}
+      {!lista ? !erro && <p className="apoio">Carregando...</p> : (
+        <ol className="ranking">
+          {lista.map((j, i) => {
+            const linha = (
+              <>
+                <b>{i + 1}</b><Avatar c={j} />
+                <span className="quem"><strong>{j.nome || 'Sem nome'}{j.eu && ' (você)'}</strong><small>{plural(j.sequencia, 'dia seguido', 'dias seguidos')}</small></span>
+                <span className="valor">{j.xp_semana} XP</span>
+              </>
+            )
+            return <li key={j.id} className={j.eu ? 'eu' : ''}>{j.eu ? <div>{linha}</div> : <button onClick={() => setAberto(j)}>{linha}</button>}</li>
+          })}
+        </ol>
+      )}
+      {lista?.length === 1 && <p className="apoio">Só você por aqui. Chame alguém!</p>}
+      <button className="principal" disabled={!nuvem.codigo} onClick={async () => setAviso(await compartilha(p.nome || 'Um amigo', `${pagina()}#convite=${nuvem.codigo}`))}>Convidar amigos</button>
+      {aviso && <p className="aviso-ok" role="status">{aviso}</p>}
+      <p className="apoio">Quem abrir seu link e aceitar vira seu amigo no jogo. Basta mandar uma vez.</p>
+      {aberto && (
+        <Folha titulo={aberto.nome || 'Sem nome'} aoFechar={() => setAberto(null)}>
+          <Numeros xp={aberto.xp} sequencia={aberto.sequencia} aves={aberto.aves} />
+          <button className="secundario perigo" onClick={async () => {
+            const { id } = aberto
+            setAberto(null)
+            try { await removeAmigo(id) } catch { setAviso('Não consegui remover agora. Tente de novo.') }
+            void busca()
+          }}>Desfazer amizade</button>
+        </Folha>
+      )}
+    </div>
+  )
+}
+
+const Numeros = ({ xp, sequencia, aves }: { xp: number; sequencia: number; aves: number }) => (
+  <ul className="numeros">
+    <li><Icone nome="raio" /><strong>{xp}</strong>XP total</li>
+    <li><Icone nome="chama" /><strong>{sequencia}</strong>{sequencia === 1 ? 'dia seguido' : 'dias seguidos'}</li>
+    <li><Icone nome="colecao" /><strong>{aves}</strong>{aves === 1 ? 'pássaro' : 'pássaros'}</li>
+  </ul>
+)
+
 interface Props { p: Progresso; hoje: number; muda: (x: { nome?: string; amigos?: Cartao[] }) => void }
 export function Amigos({ p, hoje, muda }: Props) {
   const [aviso, setAviso] = useState('')
   const [aberto, setAberto] = useState<Cartao | null>(null)
   const eu = meuCartao(p, hoje)
-
-  const compartilha = async () => {
-    const url = `${location.origin}${location.pathname}#amigo=${codifica(eu)}`
-    const text = `${p.nome} te chamou para aprender cantos de pássaros no Whistle!`
-    try {
-      if (navigator.share) { await navigator.share({ title: 'Whistle', text, url }); setAviso('') }
-      else { await navigator.clipboard.writeText(`${text} ${url}`); setAviso('Link copiado. Cole na conversa com seu amigo.') }
-    } catch (e) {
-      if ((e as Error).name !== 'AbortError') setAviso(`Não consegui compartilhar. Copie o link: ${url}`)
-    }
-  }
 
   if (!p.nome) {
     return (
@@ -63,17 +129,13 @@ export function Amigos({ p, hoje, muda }: Props) {
         })}
       </ol>
       {!p.amigos.length && <p className="apoio">Só você por aqui. Chame alguém!</p>}
-      <button className="principal" onClick={compartilha}>{p.amigos.length ? 'Enviar meu placar' : 'Convidar amigos'}</button>
+      <button className="principal" onClick={async () => setAviso(await compartilha(p.nome, `${pagina()}#amigo=${codifica(eu)}`))}>{p.amigos.length ? 'Enviar meu placar' : 'Convidar amigos'}</button>
       {aviso && <p className="aviso-ok" role="status">{aviso}</p>}
       <p className="apoio">O link leva seu nome e seu placar de hoje. Para atualizar o ranking de um amigo, mande o link de novo. Peça o dele também, para ele aparecer aqui.</p>
 
       {aberto && (
         <Folha titulo={aberto.nome} aoFechar={() => setAberto(null)}>
-          <ul className="numeros">
-            <li><Icone nome="raio" /><strong>{aberto.xp}</strong>XP total</li>
-            <li><Icone nome="chama" /><strong>{aberto.sequencia}</strong>{aberto.sequencia === 1 ? 'dia seguido' : 'dias seguidos'}</li>
-            <li><Icone nome="colecao" /><strong>{aberto.aves}</strong>{aberto.aves === 1 ? 'pássaro' : 'pássaros'}</li>
-          </ul>
+          <Numeros xp={aberto.xp} sequencia={aberto.sequencia} aves={aberto.aves} />
           <button className="secundario perigo" onClick={() => { muda({ amigos: p.amigos.filter((a) => a.id !== aberto.id) }); setAberto(null) }}>Remover do ranking</button>
         </Folha>
       )}
