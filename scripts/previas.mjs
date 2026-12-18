@@ -6,6 +6,7 @@ import { renderAsync } from '@resvg/resvg-js'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
+import sharp from 'sharp'
 import { createServer } from 'vite'
 
 const SITE = 'https://laurapdec.com/whistle/'
@@ -15,7 +16,7 @@ const saida = process.argv[2] ?? 'dist'
 const pasta = `${saida}/c`, pastaIcones = `${saida}/i`
 
 const vite = await createServer({ server: { middlewareMode: true, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } })
-const { Passaro } = await vite.ssrLoadModule('/src/passaros.tsx')
+const { Passaro, topeteAlto } = await vite.ssrLoadModule('/src/passaros.tsx')
 const { codigoVisual, listaAves, listaItens, dadosItem } = await vite.ssrLoadModule('/src/nivel.ts')
 
 const de = (lugar) => ['', ...listaItens.filter((i) => dadosItem(i).lugar === lugar)]
@@ -28,12 +29,17 @@ function imagem(visual) {
 // Sangra até a borda: o celular é quem arredonda. O rosto fica no círculo central, que o Android nunca corta.
 function icone(visual) {
   // Mais longe com acessório no pescoço, para ele caber inteiro; mais perto sem nada na cabeça
-  const quadro = visual.pescoco ? '-11 -24 142 142' : visual.cabeca || visual.ave === 'quero' ? '-6 -34 132 132' : '4 -20 112 112'
+  const quadro = visual.pescoco ? '-11 -24 142 142' : visual.cabeca || topeteAlto(visual.ave) ? '-6 -34 132 132' : '4 -20 112 112'
   const ave = renderToStaticMarkup(createElement(Passaro, { visual, humor: 'canta', corte: 'rosto' })).replace('<svg ', '<svg width="512" height="512" ').replace(/viewBox="[^"]*"/, `viewBox="${quadro}"`)
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><rect width="512" height="512" fill="#f07c1d"/><circle cx="256" cy="262" r="212" fill="#ffe9a8"/>${ave}</svg>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 512 512"><rect width="512" height="512" fill="#f07c1d"/><circle cx="256" cy="262" r="212" fill="#ffe9a8"/>${ave}</svg>`
 }
 const base = JSON.parse(await readFile('public/manifest.webmanifest', 'utf8'))
-const manifesto = (codigo) => JSON.stringify({ ...base, start_url: '../', scope: '../', icons: [{ src: `${codigo}.png`, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }] })
+const manifesto = (codigo) => JSON.stringify({ ...base, start_url: '../', scope: '../', icons: [{ src: `${codigo}.png`, sizes: '256x256', type: 'image/png', purpose: 'any maskable' }] })
+// São milhares de imagens de cores chapadas: com paleta, cada uma pesa uma fração
+async function png(svg) {
+  const r = await renderAsync(svg, { font: { loadSystemFonts: false } })
+  return sharp(r.pixels, { raw: { width: r.width, height: r.height, channels: 4 } }).png({ palette: true, colours: 128, dither: 0, effort: 1 }).toBuffer()
+}
 const pagina = (codigo) => `<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${TITULO}</title>
 <meta name="robots" content="noindex"><meta name="description" content="${TEXTO}">
@@ -48,9 +54,9 @@ let bytes = 0, i = 0
 await Promise.all(Array.from({ length: 8 }, async () => {
   while (i < visuais.length) {
     const v = visuais[i++], codigo = codigoVisual(v)
-    const [png, pngIcone] = (await Promise.all([imagem(v), icone(v)].map((s) => renderAsync(s, { font: { loadSystemFonts: false } })))).map((r) => r.asPng())
-    bytes += png.length + pngIcone.length
-    await Promise.all([writeFile(`${pasta}/${codigo}.png`, png), writeFile(`${pasta}/${codigo}.html`, pagina(codigo)),
+    const [convite, pngIcone] = await Promise.all([png(imagem(v)), png(icone(v))])
+    bytes += convite.length + pngIcone.length
+    await Promise.all([writeFile(`${pasta}/${codigo}.png`, convite), writeFile(`${pasta}/${codigo}.html`, pagina(codigo)),
       writeFile(`${pastaIcones}/${codigo}.png`, pngIcone), writeFile(`${pastaIcones}/${codigo}.webmanifest`, manifesto(codigo))])
   }
 }))

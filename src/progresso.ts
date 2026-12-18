@@ -30,7 +30,7 @@ export interface Progresso {
   dono: string
   /** Pássaro desenhado e acessórios em uso */
   visual: Visual
-  /** Acessórios comprados com sementes */
+  /** Pássaros e acessórios comprados com sementes */
   comprados: string[]
 }
 export interface Resultado { ids: number[]; erradas: ReadonlySet<number>; acertos: number; total: number; seguidas: number; desafio?: string }
@@ -219,7 +219,7 @@ export function useProgresso() {
     muda: (parte: Partial<Pick<Progresso, 'regiao' | 'nome' | 'efeitos' | 'amigos'>>) => setP((x) => ({ ...x, ...parte, em: parte.nome === undefined ? x.em : Date.now() })),
     compra: () => setP((x) => { const y = compraGelo(x); return y === x ? x : { ...y, em: Date.now() } }),
     veste: (escolha: AveDesenhada | Item) => setP((x) => { const y = veste(x, escolha); return y === x ? x : { ...y, em: Date.now() } }),
-    compraItem: (i: Item) => setP((x) => { const y = compraItem(x, i); return y === x ? x : { ...y, em: Date.now() } }),
+    compraItem: (i: AveDesenhada | Item) => setP((x) => { const y = compraItem(x, i); return y === x ? x : { ...y, em: Date.now() } }),
     aplica: setP,
     adiciona: (c: Cartao) => setP((x) => ({ ...x, amigos: junta(x.amigos, c) })),
     concluiLicao: (r: Resultado): Ganhos => {

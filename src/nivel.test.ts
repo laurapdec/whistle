@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import dados from './catalogo.json'
-import { AVES, codigoVisual, compraItem, leCodigoVisual, limpaVisual, listaAves, listaItens, nivelDe, novidades, temAve, temItem, veste, VISUAL, xpDoNivel } from './nivel'
+import { AVES, codigoVisual, compraItem, leCodigoVisual, limpaVisual, listaAves, listaItens, nivelDe, novidades, premiosDoNivel, tem, veste, VISUAL, xpDoNivel } from './nivel'
 import { interpreta, une } from './progresso'
 
 const zero = interpreta(null, 20000)
@@ -15,8 +15,8 @@ describe('níveis e visual', () => {
     for (let n = 2; n < 60; n++) expect([nivelDe(xpDoNivel(n) - 1), nivelDe(xpDoNivel(n))]).toEqual([n - 1, n])
   })
   it('começa só com o bem-te-vi e libera o resto jogando', () => {
-    expect(listaAves.filter((a) => temAve(zero, a))).toEqual(['bento'])
-    expect(listaItens.filter((i) => temItem(zero, i))).toEqual([])
+    expect(listaAves.filter((a) => tem(zero, a))).toEqual(['bento'])
+    expect(listaItens.filter((i) => tem(zero, i))).toEqual([])
     const p = { ...zero, xp: 150, recorde: 7, aves: ave(AVES.tucano.especie) }
     expect(novidades(zero, p)).toEqual({ nivel: 3, aves: ['tucano'], itens: ['laco', 'bone', 'lenco'] })
     expect(novidades(p, p)).toEqual({ nivel: null, aves: [], itens: [] })
@@ -35,6 +35,16 @@ describe('níveis e visual', () => {
     expect(p).toMatchObject({ sementes: 40, comprados: ['flor'], visual: { cabeca: 'flor' } })
     expect(compraItem({ ...p, sementes: 500 }, 'flor').sementes).toBe(500)
     expect(compraItem({ ...zero, sementes: 999 }, 'coroa').sementes).toBe(999)
+  })
+  it('pássaros também saem com sementes e nível, não com a lição', () => {
+    const rico = { ...zero, sementes: 100, aves: ave(AVES.papagaio.especie) }
+    expect(tem(rico, 'papagaio')).toBe(false)
+    expect(compraItem({ ...rico, sementes: 99 }, 'papagaio').comprados).toEqual([])
+    expect(compraItem(rico, 'papagaio')).toMatchObject({ sementes: 0, comprados: ['papagaio'], visual: { ave: 'papagaio' } })
+    expect(compraItem({ ...zero, sementes: 999 }, 'arara').sementes).toBe(999)
+    expect(novidades({ ...zero, xp: xpDoNivel(7) - 1 }, { ...zero, xp: xpDoNivel(7) })).toEqual({ nivel: 7, aves: ['picapau'], itens: [] })
+    expect(premiosDoNivel(9)).toEqual(['udu'])
+    const nomes = [...listaAves, ...listaItens]; expect(new Set(nomes).size).toBe(nomes.length)
   })
   it('o visual vai e volta no link de convite', () => {
     const v = { ave: 'tucano', cabeca: 'coroa', rosto: '', pescoco: 'laco' } as const

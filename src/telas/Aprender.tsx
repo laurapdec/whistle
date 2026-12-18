@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { nosDaUnidade, unidades, type Especie, type No } from '../licao'
-import { AVES, listaAves, VISUAL } from '../nivel'
+import { AVES, ganhaNaLicao, listaAves, VISUAL } from '../nivel'
 import { Cubo } from '../Gelo'
 import { Passaro } from '../passaros'
 import { Bento, Folha, Icone, plural } from '../pecas'
@@ -43,7 +43,7 @@ export function Aprender({ p, hoje, especies, comeca, abrePerfil }: Props) {
           <header className="unidade">
             <h2>Unidade {i + 1}</h2>
             <p>{u.especies.map((e) => e.nome).join(', ')}</p>
-            <div className="desenhos">{listaAves.filter((a) => u.especies.some((e) => e.id === AVES[a].especie)).map((a) => <Passaro key={a} visual={{ ...VISUAL, ave: a }} corte="rosto" />)}</div>
+            <div className="desenhos">{listaAves.filter((a) => ganhaNaLicao(a) && u.especies.some((e) => e.id === AVES[a].especie)).map((a) => <Passaro key={a} visual={{ ...VISUAL, ave: a }} corte="rosto" />)}</div>
           </header>
           <ol className="caminho">
             {u.nos.map((no, j) => {

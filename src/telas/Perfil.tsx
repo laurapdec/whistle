@@ -6,7 +6,7 @@ import type { Progresso } from '../progresso'
 import { CampoNome } from './Amigos'
 import { Viveiro } from './Viveiro'
 
-export function Perfil({ p, muda, nuvem, criaConta, veste, compraItem }: { p: Progresso; veste: (x: Ave | Item) => void; compraItem: (i: Item) => void; nuvem: Nuvem; criaConta: () => void; muda: (x: { nome?: string; efeitos?: boolean }) => void }) {
+export function Perfil({ p, muda, nuvem, criaConta, veste, compraItem }: { p: Progresso; veste: (x: Ave | Item) => void; compraItem: (x: Ave | Item) => void; nuvem: Nuvem; criaConta: () => void; muda: (x: { nome?: string; efeitos?: boolean }) => void }) {
   const [edita, setEdita] = useState(false)
   const [apagando, setApagando] = useState<'' | 'pergunta' | 'indo' | 'erro'>('')
   const { conta, estado } = nuvem

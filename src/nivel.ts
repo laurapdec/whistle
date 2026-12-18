@@ -1,6 +1,8 @@
 import type { Progresso } from './progresso'
 
-/** Pássaros desenhados. Cada um é liberado ao aprender o canto da espécie (id no catálogo). */
+type Requisito = { nivel: number } | { sementes: number } | { recorde: number } | { desafios: number } | { aves: number }
+interface DadosAve { nome: string; especie: number; req?: Requisito }
+/** Pássaros desenhados. Sem `req`, o pássaro é liberado ao aprender o canto da espécie (id no catálogo). */
 export const AVES = {
   bento: { nome: 'Bem-te-vi', especie: 16956 },
   canario: { nome: 'Canário-da-terra', especie: 9864 },
@@ -14,11 +16,18 @@ export const AVES = {
   tangara: { nome: 'Tangará', especie: 14306 },
   soldadinho: { nome: 'Soldadinho', especie: 1584202 },
   cabure: { nome: 'Caburé', especie: 19822 },
-} as const
+  papagaio: { nome: 'Papagaio-verdadeiro', especie: 18978, req: { sementes: 100 } },
+  surucua: { nome: 'Surucuá-variado', especie: 20763, req: { sementes: 150 } },
+  araponga: { nome: 'Araponga', especie: 8854, req: { sementes: 220 } },
+  urutau: { nome: 'Urutau', especie: 19667, req: { sementes: 300 } },
+  picapau: { nome: 'Pica-pau-de-coleira', especie: 18108, req: { nivel: 7 } },
+  udu: { nome: 'Udu-de-coroa-azul', especie: 204447, req: { nivel: 9 } },
+  araracanga: { nome: 'Araracanga', especie: 19022, req: { nivel: 11 } },
+  coruja: { nome: 'Coruja-de-crista', especie: 20397, req: { nivel: 14 } },
+} satisfies Record<string, DadosAve>
 export type Ave = keyof typeof AVES
 export type Lugar = 'cabeca' | 'rosto' | 'pescoco'
 
-type Requisito = { nivel: number } | { sementes: number } | { recorde: number } | { desafios: number } | { aves: number }
 interface DadosItem { nome: string; lugar: Lugar; req: Requisito }
 export const ITENS = {
   laco: { nome: 'Gravata-borboleta', lugar: 'pescoco', req: { nivel: 2 } },
@@ -35,6 +44,17 @@ export const ITENS = {
   lenco: { nome: 'Lenço de fogo', lugar: 'pescoco', req: { recorde: 7 } },
   medalha: { nome: 'Medalha', lugar: 'pescoco', req: { desafios: 5 } },
   explorador: { nome: 'Chapéu de explorador', lugar: 'cabeca', req: { aves: 25 } },
+  festa: { nome: 'Chapéu de festa', lugar: 'cabeca', req: { sementes: 40 } },
+  gorro: { nome: 'Gorro de Natal', lugar: 'cabeca', req: { sementes: 90 } },
+  pirata: { nome: 'Chapéu de pirata', lugar: 'cabeca', req: { nivel: 13 } },
+  cangaceiro: { nome: 'Chapéu de cangaceiro', lugar: 'cabeca', req: { nivel: 16 } },
+  aureola: { nome: 'Auréola', lugar: 'cabeca', req: { nivel: 20 } },
+  tapaolho: { nome: 'Tapa-olho', lugar: 'rosto', req: { sementes: 70 } },
+  coracao: { nome: 'Óculos de coração', lugar: 'rosto', req: { sementes: 140 } },
+  monoculo: { nome: 'Monóculo', lugar: 'rosto', req: { nivel: 15 } },
+  gravata: { nome: 'Gravata', lugar: 'pescoco', req: { sementes: 50 } },
+  apito: { nome: 'Apito', lugar: 'pescoco', req: { sementes: 80 } },
+  perolas: { nome: 'Colar de pérolas', lugar: 'pescoco', req: { sementes: 160 } },
 } satisfies Record<string, DadosItem>
 export type Item = keyof typeof ITENS
 export const dadosItem = (i: Item): DadosItem => ITENS[i]
@@ -73,44 +93,53 @@ export function nivelDe(xp: number): number {
 const TITULOS: [number, string][] = [[20, 'Lenda da mata'], [15, 'Mestre do canto'], [10, 'Mateiro'], [6, 'Observador'], [3, 'Curioso'], [1, 'Filhote']]
 export const tituloDe = (n: number) => TITULOS.find(([min]) => n >= min)![1]
 
-export const temAve = (p: Progresso, a: Ave) => a === 'bento' || !!p.aves[AVES[a].especie]
-export function temItem(p: Progresso, i: Item): boolean {
-  const r = dadosItem(i).req
+export const ehAve = (x: Ave | Item): x is Ave => Object.hasOwn(AVES, x)
+export const nomeDe = (x: Ave | Item) => (ehAve(x) ? AVES[x].nome : ITENS[x].nome)
+/** Pássaros que se ganham aprendendo o canto, em uma lição. */
+export const ganhaNaLicao = (a: Ave) => !(AVES[a] as DadosAve).req
+const reqDe = (x: Ave | Item): Requisito | undefined => (ehAve(x) ? (AVES[x] as DadosAve).req : dadosItem(x).req)
+export function tem(p: Progresso, x: Ave | Item): boolean {
+  const r = reqDe(x)
+  if (!r) return x === 'bento' || (ehAve(x) && !!p.aves[AVES[x].especie])
   if ('nivel' in r) return nivelDe(p.xp) >= r.nivel
   if ('recorde' in r) return p.recorde >= r.recorde
   if ('desafios' in r) return p.desafios.length >= r.desafios
   if ('aves' in r) return Object.keys(p.aves).length >= r.aves
-  return p.comprados.includes(i)
+  return p.comprados.includes(x)
 }
-export function comoGanhar(i: Item): string {
-  const r = dadosItem(i).req
+export function comoGanhar(x: Ave | Item): string {
+  const r = reqDe(x)
+  if (!r) return 'Aprenda o canto'
   return 'nivel' in r ? `Nível ${r.nivel}` : 'recorde' in r ? `${r.recorde} dias seguidos` : 'desafios' in r ? `${r.desafios} desafios vencidos`
     : 'aves' in r ? `${r.aves} pássaros conhecidos` : `${r.sementes} sementes`
 }
-export const precoDe = (i: Item) => { const r = dadosItem(i).req; return 'sementes' in r ? r.sementes : 0 }
+/** Preço em sementes, ou 0 se não está à venda. */
+export const precoDe = (x: Ave | Item) => { const r = reqDe(x); return r && 'sementes' in r ? r.sementes : 0 }
 
 const chaves = <T extends string>(o: Record<T, unknown>) => Object.keys(o) as T[]
 export const listaAves = chaves(AVES)
 export const listaItens = chaves(ITENS)
+export const premiosDoNivel = (n: number) => [...listaAves, ...listaItens].filter((x) => { const r = reqDe(x); return r && 'nivel' in r && r.nivel === n })
 
 export interface Novidades { nivel: number | null; aves: Ave[]; itens: Item[] }
 export function novidades(antes: Progresso, depois: Progresso): Novidades {
   const n = nivelDe(depois.xp)
   return {
     nivel: n > nivelDe(antes.xp) ? n : null,
-    aves: listaAves.filter((a) => temAve(depois, a) && !temAve(antes, a)),
-    itens: listaItens.filter((i) => temItem(depois, i) && !temItem(antes, i)),
+    aves: listaAves.filter((a) => tem(depois, a) && !tem(antes, a)),
+    itens: listaItens.filter((i) => tem(depois, i) && !tem(antes, i)),
   }
 }
 
 /** Troca de pássaro ou acessório; tocar no que já está em uso tira. Só vale o que já foi ganho. */
 export function veste(p: Progresso, escolha: Ave | Item): Progresso {
-  if (Object.hasOwn(AVES, escolha)) return temAve(p, escolha as Ave) ? { ...p, visual: { ...p.visual, ave: escolha as Ave } } : p
-  const i = escolha as Item, { lugar } = dadosItem(i)
-  return temItem(p, i) ? { ...p, visual: { ...p.visual, [lugar]: p.visual[lugar] === i ? '' : i } } : p
+  if (!tem(p, escolha)) return p
+  if (ehAve(escolha)) return { ...p, visual: { ...p.visual, ave: escolha } }
+  const { lugar } = dadosItem(escolha)
+  return { ...p, visual: { ...p.visual, [lugar]: p.visual[lugar] === escolha ? '' : escolha } }
 }
-export function compraItem(p: Progresso, i: Item): Progresso {
-  const preco = precoDe(i)
-  if (!preco || temItem(p, i) || p.sementes < preco) return p
-  return veste({ ...p, sementes: p.sementes - preco, comprados: [...p.comprados, i].sort() }, i)
+export function compraItem(p: Progresso, x: Ave | Item): Progresso {
+  const preco = precoDe(x)
+  if (!preco || tem(p, x) || p.sementes < preco) return p
+  return veste({ ...p, sementes: p.sementes - preco, comprados: [...p.comprados, x].sort() }, x)
 }
