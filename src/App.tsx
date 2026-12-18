@@ -91,12 +91,13 @@ export function App() {
     return () => removeEventListener('popstate', f)
   }, [])
 
-  // O celular lê estes links ao adicionar à tela inicial; scripts/previas.mjs gera os arquivos no build
-  const icone = codigoVisual(p.visual)
+  // O celular lê estes links ao adicionar à tela inicial. Sem conta, vale o ícone padrão (a arara de public/);
+  // com conta, o pássaro da pessoa, em um arquivo que scripts/previas.mjs gera no build
+  const icone = nuvem.conta ? codigoVisual(p.visual) : ''
   useEffect(() => {
     if (!import.meta.env.PROD) return
-    document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute('href', `./i/${icone}.png`)
-    document.querySelector('link[rel="manifest"]')?.setAttribute('href', `./i/${icone}.webmanifest`)
+    document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute('href', icone ? `./i/${icone}.png` : './icone-192.png')
+    document.querySelector('link[rel="manifest"]')?.setAttribute('href', icone ? `./i/${icone}.webmanifest` : './manifest.webmanifest')
   }, [icone])
 
   const vai = (a: Aba) => { if (a !== aba) history.pushState(null, '', `#${a}`); setAba(a); scrollTo(0, 0) }
