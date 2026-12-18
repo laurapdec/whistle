@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { codifica, limpaNome, ranking, type Cartao } from '../amigos'
 import { removeAmigo, useRanking, type Jogador, type Nuvem } from '../nuvem'
-import { nivelDe, tituloDe, type Visual } from '../nivel'
+import { codigoVisual, nivelDe, tituloDe, type Visual } from '../nivel'
 import { Passaro } from '../passaros'
 import { Bento, Folha, Icone, plural } from '../pecas'
 import { meuCartao, type Progresso } from '../progresso'
@@ -33,10 +33,10 @@ async function compartilha(nome: string, url: string): Promise<string> {
     return (e as Error).name === 'AbortError' ? '' : `Não consegui compartilhar. Copie o link: ${url}`
   }
 }
-const pagina = () => `${location.origin}${location.pathname}`
+const pagina = () => new URL('.', location.href.split('#')[0]).href
 
 /** Com conta: ranking que atualiza sozinho. */
-export function AmigosAoVivo({ p, nuvem, convidado }: { p: Progresso; nuvem: Nuvem; convidado: boolean }) {
+export function AmigosAoVivo({ p, nuvem, convidado, deQuem }: { p: Progresso; nuvem: Nuvem; convidado: boolean; deQuem: Visual | null }) {
   const { lista, erro, busca } = useRanking(nuvem.conta, nuvem.estado)
   const [aviso, setAviso] = useState('')
   const [aberto, setAberto] = useState<Jogador | null>(null)
@@ -46,7 +46,7 @@ export function AmigosAoVivo({ p, nuvem, convidado }: { p: Progresso; nuvem: Nuv
     return (
       <div className="pagina">
         <h1>Amigos</h1>
-        <div className="vazio"><Bento humor="canta" /><p>{convidado ? 'Um amigo te chamou! Crie sua conta para entrar no ranking com ele.' : 'Com uma conta, você disputa a semana com seus amigos e não perde o progresso se trocar de celular.'}</p></div>
+        <div className="vazio">{deQuem ? <Passaro visual={deQuem} humor="canta" className="bento" /> : <Bento humor="canta" />}<p>{convidado ? 'Um amigo te chamou! Crie sua conta para entrar no ranking com ele.' : 'Com uma conta, você disputa a semana com seus amigos e não perde o progresso se trocar de celular.'}</p></div>
         <FormConta nome={p.nome} />
       </div>
     )
@@ -70,7 +70,8 @@ export function AmigosAoVivo({ p, nuvem, convidado }: { p: Progresso; nuvem: Nuv
         </ol>
       )}
       {lista?.length === 1 && <p className="apoio">Só você por aqui</p>}
-      <button className="principal" disabled={!nuvem.codigo} onClick={async () => setAviso(await compartilha(p.nome || 'Um amigo', `${pagina()}#convite=${nuvem.codigo}`))}>Convidar amigos</button>
+      <div className="previa-convite"><Passaro visual={p.visual} humor="canta" /><p><strong>Seu convite vai com a sua cara</strong>O link mostra seu pássaro. Para mudar, vista outro no Perfil.</p></div>
+      <button className="principal" disabled={!nuvem.codigo} onClick={async () => setAviso(await compartilha(p.nome || 'Um amigo', `${pagina()}c/${codigoVisual(p.visual)}.html#convite=${nuvem.codigo}`))}>Convidar amigos</button>
       {aviso && <p className="aviso-ok" role="status">{aviso}</p>}
       <p className="apoio">Quem abrir seu link e aceitar vira seu amigo no jogo.</p>
       {aberto && (

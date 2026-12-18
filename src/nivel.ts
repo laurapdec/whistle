@@ -55,6 +55,14 @@ export function limpaVisual(v: unknown): Visual {
   }
 }
 
+/** Visual em um nome de arquivo, como "tucano-coroa--laco": vai no link de convite. */
+export const codigoVisual = (v: Visual) => [v.ave, v.cabeca, v.rosto, v.pescoco].join('-')
+export function leCodigoVisual(c: string | undefined): Visual | null {
+  if (!c) return null
+  const [ave, cabeca, rosto, pescoco] = c.split('-')
+  return limpaVisual({ ave, cabeca, rosto, pescoco })
+}
+
 /** XP total para chegar a cada nível: 0, 50, 150, 300, 500... */
 export const xpDoNivel = (n: number) => 25 * n * (n - 1)
 export function nivelDe(xp: number): number {

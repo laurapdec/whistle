@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { decodifica, type Cartao } from './amigos'
 import dados from './catalogo.json'
 import { daRegiao, REGIOES, type Especie, type Regiao } from './licao'
-import { VISUAL } from './nivel'
+import { leCodigoVisual, VISUAL, type Visual } from './nivel'
 import { Passaro } from './passaros'
 import { aceitaConvite, temNuvem, useNuvem, verConvite, type Convite } from './nuvem'
 import { Bento, curto, Folha, Icone, plural, type NomeIcone } from './pecas'
@@ -28,7 +28,7 @@ const leConvite = () => { try { return localStorage.getItem(CONVITE) ?? '' } cat
 const guardaConvite = (c: string) => { try { if (c) localStorage.setItem(CONVITE, c); else localStorage.removeItem(CONVITE) } catch { /* modo privado */ } }
 
 /** Convite recebido por quem já está com a conta aberta. */
-function Aceitar({ codigo, fecha }: { codigo: string; fecha: (aceitou: boolean) => void }) {
+function Aceitar({ codigo, visual, fecha }: { codigo: string; visual: Visual | null; fecha: (aceitou: boolean) => void }) {
   const [c, setC] = useState<Convite | null | 'carregando' | 'erro'>('carregando')
   const busca = () => { setC('carregando'); verConvite(codigo).then(setC, () => setC('erro')) }
   useEffect(busca, [codigo])
@@ -40,6 +40,7 @@ function Aceitar({ codigo, fecha }: { codigo: string; fecha: (aceitou: boolean) 
     : [`Jogar com ${c.nome || 'seu amigo'}?`, 'Vocês vão aparecer no ranking da semana um do outro.']
   return (
     <Folha titulo={titulo} aoFechar={() => fecha(false)}>
+      {visual && c && c !== 'erro' && !c.sou_eu && <div className="palco"><Passaro visual={visual} humor="canta" /></div>}
       <p>{texto}</p>
       {c === 'erro' ? <button className="principal" onClick={busca}>Tentar de novo</button>
         : c && !c.sou_eu && !c.ja_amigo ? <button className="principal" onClick={() => aceitaConvite(codigo).then((ok) => (ok ? fecha(true) : setC(null)), () => setC('erro'))}>Aceitar</button>
@@ -124,7 +125,7 @@ export function App() {
         {aba === 'aprender' && <Aprender p={p} hoje={hoje} especies={especies} comeca={comeca} abrePerfil={() => vai('perfil')} />}
         {aba === 'colecao' && <Colecao p={p} especies={especies} />}
         {aba === 'missoes' && <Missoes p={p} hoje={hoje} compra={compra} />}
-        {aba === 'amigos' && (temNuvem ? <AmigosAoVivo key={versaoAmigos} p={p} nuvem={nuvem} convidado={!!codigo} /> : <Amigos p={p} hoje={hoje} muda={muda} />)}
+        {aba === 'amigos' && (temNuvem ? <AmigosAoVivo key={versaoAmigos} p={p} nuvem={nuvem} convidado={!!codigo} deQuem={leCodigoVisual(codigo.split('~')[1])} /> : <Amigos p={p} hoje={hoje} muda={muda} />)}
         {aba === 'perfil' && <Perfil p={p} muda={muda} nuvem={nuvem} veste={veste} compraItem={compraItem} criaConta={() => vai('amigos')} />}
       </main>
       <nav className="abas" aria-label="Páginas">
@@ -140,7 +141,7 @@ export function App() {
         </Folha>
       )}
       {codigo && nuvem.conta && nuvem.codigo && (
-        <Aceitar codigo={codigo} fecha={(aceitou) => {
+        <Aceitar codigo={codigo.split('~')[0]} visual={leCodigoVisual(codigo.split('~')[1])} fecha={(aceitou) => {
           guardaConvite(''); setCodigo('')
           if (aceitou) { setVersaoAmigos((n) => n + 1); vai('amigos') }
         }} />

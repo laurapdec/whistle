@@ -185,6 +185,9 @@ progress::-moz-progress-bar { background: var(--amarelo); }
 .alternar button { border: 0; background: none; min-height: 44px; border-radius: 11px; font-weight: 700; color: var(--dorso); }
 .alternar button[aria-pressed='true'] { background: #fff; color: var(--mascara); box-shadow: 0 1px 3px rgb(35 29 24 / .2); }
 .vermelho { color: var(--vermelho); min-height: 44px; }
+.previa-convite { display: flex; align-items: center; gap: .9rem; background: var(--verde-claro); border-radius: 16px; padding: .6rem 1rem; }
+.previa-convite .passaro { width: 74px; }
+.previa-convite strong { display: block; }
 .palco { display: grid; place-items: center; background: var(--verde-claro); border-radius: 20px; padding: .8rem; }
 .palco .passaro { width: 170px; }
 .palco.grande .passaro { width: 190px; animation: pula .5s ease-out 2; }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import dados from './catalogo.json'
-import { AVES, compraItem, limpaVisual, listaAves, listaItens, nivelDe, novidades, temAve, temItem, veste, VISUAL, xpDoNivel } from './nivel'
+import { AVES, codigoVisual, compraItem, leCodigoVisual, limpaVisual, listaAves, listaItens, nivelDe, novidades, temAve, temItem, veste, VISUAL, xpDoNivel } from './nivel'
 import { interpreta, une } from './progresso'
 
 const zero = interpreta(null, 20000)
@@ -35,6 +35,14 @@ describe('níveis e visual', () => {
     expect(p).toMatchObject({ sementes: 40, comprados: ['flor'], visual: { cabeca: 'flor' } })
     expect(compraItem({ ...p, sementes: 500 }, 'flor').sementes).toBe(500)
     expect(compraItem({ ...zero, sementes: 999 }, 'coroa').sementes).toBe(999)
+  })
+  it('o visual vai e volta no link de convite', () => {
+    const v = { ave: 'tucano', cabeca: 'coroa', rosto: '', pescoco: 'laco' } as const
+    expect(codigoVisual(v)).toBe('tucano-coroa--laco')
+    expect(leCodigoVisual(codigoVisual(v))).toEqual(v)
+    expect(leCodigoVisual(undefined)).toBeNull()
+    expect(leCodigoVisual('<b>-x')).toEqual(VISUAL)
+    for (const x of [...listaAves, ...listaItens]) expect(x).toMatch(/^[a-z]+$/)
   })
   it('limpa visual estragado e junta compras de dois aparelhos', () => {
     for (const v of [null, 3, 'x', { ave: 'toString', cabeca: 'oculos', rosto: {}, pescoco: 'constructor' }]) expect(limpaVisual(v)).toEqual(VISUAL)
