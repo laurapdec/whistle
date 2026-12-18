@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { montaLicao, type Especie, type Exercicio, type Opcao, type Passo } from './licao'
+import { xpDaLicao, type Resultado } from './progresso'
 import { midia, para, toca, useSom } from './som'
 
 const PERGUNTA = {
@@ -37,12 +38,13 @@ function Ficha({ o }: { o: Opcao }) {
   )
 }
 
-interface Props { unidade: Especie[]; regiao: Especie[]; conhecidas: ReadonlySet<number>; aoConcluir: () => void; aoSair: () => void }
+interface Props { unidade: Especie[]; regiao: Especie[]; conhecidas: ReadonlySet<number>; dias: number; aoConcluir: (r: Resultado) => void; aoSair: () => void }
 
-export function Licao({ unidade, regiao, conhecidas, aoConcluir, aoSair }: Props) {
+export function Licao({ unidade, regiao, conhecidas, dias, aoConcluir, aoSair }: Props) {
   const [passos, setPassos] = useState<Passo[]>(() => montaLicao(unidade, regiao, conhecidas))
   const [i, setI] = useState(0)
   const [acertos, setAcertos] = useState(0)
+  const [erradas, setErradas] = useState<ReadonlySet<number>>(new Set())
   const [total] = useState(() => passos.filter((p) => p.tipo !== 'conhecer').length)
   const [primeiros] = useState(passos.length)
   const som = useSom()
@@ -56,13 +58,16 @@ export function Licao({ unidade, regiao, conhecidas, aoConcluir, aoSair }: Props
   const passo = passos[i]
   const avanca = () => {
     para()
-    if (i + 1 === passos.length) aoConcluir()
+    if (i + 1 === passos.length) aoConcluir({ ids: unidade.map((e) => e.id), erradas, acertos })
     setI(i + 1)
     scrollTo(0, 0)
   }
   const responde = (certo: boolean) => {
     if (certo) { if (i < primeiros) setAcertos((n) => n + 1) }
-    else setPassos((ps) => [...ps, passo]) // volta no fim da lição
+    else {
+      setPassos((ps) => [...ps, passo]) // volta no fim da lição
+      setErradas((s) => new Set(s).add(passo.alvo.especie.id))
+    }
   }
 
   if (!passo) {
@@ -70,6 +75,10 @@ export function Licao({ unidade, regiao, conhecidas, aoConcluir, aoSair }: Props
       <main className="licao fim">
         <h1>Lição concluída!</h1>
         <p>Você acertou {acertos} de {total} de primeira.</p>
+        <dl className="ganhos">
+          <div><dt>XP</dt><dd>+{xpDaLicao(acertos)}</dd></div>
+          <div><dt>{dias === 1 ? 'Dia seguido' : 'Dias seguidos'}</dt><dd>{dias}</dd></div>
+        </dl>
         <ul className="album">
           {unidade.map((e) => <li key={e.id}><img src={midia(e.foto.arquivo)} alt="" /><span>{e.nome}</span></li>)}
         </ul>

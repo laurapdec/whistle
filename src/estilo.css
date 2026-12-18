@@ -16,7 +16,9 @@ img { display: block; }
 
 .inicio header { background: var(--amarelo); margin: 0 -1.1rem; padding: 1.4rem 1.1rem 1.8rem; }
 .inicio h1 { font-size: clamp(2.4rem, 11vw, 3.6rem); font-weight: 800; }
-.marca { margin: 0 0 1.6rem; font-weight: 700; }
+.barra { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 1.6rem; }
+.marca, .pontos { margin: 0; font-weight: 700; }
+.pontos { display: flex; gap: 1rem; font-variant-numeric: tabular-nums; }
 .sub { margin: .6rem 0 0; font-size: 1.1rem; }
 .regioes { border: 0; padding: 0; margin: 1.6rem 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: .6rem; }
 .regioes legend { font-weight: 700; font-size: 1.2rem; margin-bottom: .7rem; padding: 0; }
@@ -28,6 +30,9 @@ img { display: block; }
 .regioes input:checked + span small { color: var(--amarelo); }
 .regioes input:focus-visible + span { outline: 3px solid var(--dorso); outline-offset: 3px; }
 .placar { color: var(--dorso); margin: 0 0 .6rem; }
+.revisar { display: flex; align-items: center; justify-content: space-between; gap: .9rem; width: 100%; text-align: left; border: 0; border-radius: 14px; padding: .9rem 1rem; margin: .3rem 0 .6rem; background: var(--mascara); color: #fff; }
+.revisar strong { display: block; font-size: 1.15rem; }
+.revisar .estado { color: var(--mascara); }
 .trilha { list-style: none; padding: 0; margin: 0; }
 .trilha li + li { border-top: 1px solid var(--linha); }
 .unidade { display: flex; align-items: center; gap: .9rem; width: 100%; padding: .9rem 0; background: none; border: 0; text-align: left; }
@@ -88,6 +93,9 @@ a { color: inherit; }
 .repete { margin: 0 0 -.7rem; color: var(--dorso); font-weight: 600; }
 .fim { padding-top: 2rem; padding-bottom: 1.5rem; }
 .fim p { margin: 0; font-size: 1.1rem; }
+.ganhos { display: flex; gap: 2.4rem; margin: 0; background: var(--amarelo); border-radius: 14px; padding: .9rem 1.1rem; }
+.ganhos div { display: flex; flex-direction: column-reverse; }
+.ganhos dd { margin: 0; font-size: 2rem; font-weight: 800; line-height: 1.1; }
 .album { list-style: none; padding: 0; margin: 0 0 auto; display: grid; grid-template-columns: repeat(2, 1fr); gap: .8rem; }
 .album img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 12px; margin-bottom: .3rem; }
 
