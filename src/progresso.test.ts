@@ -1,36 +1,28 @@
 import { describe, expect, it } from 'vitest'
+import { codifica, decodifica, junta, ranking, semanaDe, type Cartao } from './amigos'
 import type { Especie } from './licao'
-import { conclui, diaDe, interpreta, paraRevisar, sequenciaAtual } from './progresso'
+import { compraGelo, conclui, diaDe, ganhos, interpreta, meuCartao, missoes, paraRevisar, viraDia } from './progresso'
 
-const HOJE = 20000
+const HOJE = 20001 // ímpar: a terceira missão é "acerte 5 seguidas"
 const zero = interpreta(null, HOJE)
-const ok = (ids: number[], erradas: number[] = [], acertos = 0) => ({ ids, erradas: new Set(erradas), acertos })
+const ok = (ids: number[], erradas: number[] = [], acertos = 0) => ({ ids, erradas: new Set(erradas), acertos, total: 10, seguidas: acertos })
 const esp = (id: number) => ({ id }) as Especie
 
 describe('progresso', () => {
-  it('migra a primeira versão sem perder os pássaros conhecidos', () => {
-    const p = interpreta('{"regiao":"sul","conhecidas":[7,9]}', HOJE)
-    expect(p.regiao).toBe('sul')
-    expect(paraRevisar(p, [esp(7), esp(8), esp(9)], HOJE).map((e) => e.id)).toEqual([7, 9])
+  it('migra as versões anteriores sem perder nada', () => {
+    const v1 = interpreta('{"regiao":"sul","conhecidas":[7,9]}', HOJE)
+    expect(v1.regiao).toBe('sul')
+    expect(paraRevisar(v1, [esp(7), esp(8), esp(9)], HOJE).map((e) => e.id)).toEqual([7, 9])
+    const v2 = interpreta(`{"regiao":"sul","xp":58,"sequencia":2,"ultimoDia":${HOJE},"aves":{"7":{"caixa":2,"vence":${HOJE + 4}}}}`, HOJE)
+    expect(v2).toMatchObject({ xp: 58, sequencia: 2, recorde: 2, gelos: 1, aves: { 7: { caixa: 2, vence: HOJE + 4 } } })
+    expect(Object.keys(v2.dias).map(Number)).toEqual([HOJE - 1, HOJE])
   })
   it('aguenta dados estragados e relê o que salvou', () => {
-    for (const t of ['x', 'null', '[]', '{"aves":{"a":1,"3":null},"xp":"9","regiao":"toString"}']) {
-      expect(interpreta(t, HOJE)).toMatchObject({ regiao: null, xp: 0 })
+    for (const t of ['x', 'null', '[]', '{"aves":{"a":1,"3":null},"xp":"9","regiao":"toString","dias":3,"amigos":[1],"hoje":null,"id":5}']) {
+      expect(interpreta(t, HOJE)).toMatchObject({ regiao: null, xp: 0, amigos: [] })
     }
     const p = conclui(zero, ok([1, 2], [2], 3), HOJE)
     expect(interpreta(JSON.stringify(p), HOJE)).toEqual(p)
-  })
-  it('soma XP com bônus por acerto de primeira', () => {
-    expect(conclui(zero, ok([1], [], 9), HOJE).xp).toBe(28)
-  })
-  it('conta dias seguidos, uma vez por dia, e zera ao pular um dia', () => {
-    let p = conclui(zero, ok([1]), HOJE)
-    p = conclui(p, ok([1]), HOJE)
-    expect(sequenciaAtual(p, HOJE)).toBe(1)
-    p = conclui(p, ok([1]), HOJE + 1)
-    expect(sequenciaAtual(p, HOJE + 2)).toBe(2)
-    expect(sequenciaAtual(p, HOJE + 3)).toBe(0)
-    expect(conclui(p, ok([1]), HOJE + 3).sequencia).toBe(1)
   })
   it('espaça os acertos, traz os erros de volta amanhã e não premia repetição adiantada', () => {
     let p = conclui(zero, ok([1, 2], [2]), HOJE)
@@ -43,5 +35,69 @@ describe('progresso', () => {
   it('usa o dia local', () => {
     expect(diaDe(new Date(2026, 11, 18, 23, 59))).toBe(diaDe(new Date(2026, 11, 18, 0, 1)))
     expect(diaDe(new Date(2026, 11, 19))).toBe(diaDe(new Date(2026, 11, 18)) + 1)
+  })
+})
+
+describe('sequência e gelo', () => {
+  const tres = [0, 1, 2].reduce((p, i) => conclui(p, ok([1]), HOJE + i), zero)
+  const depois = HOJE + 2
+  it('conta uma vez por dia e guarda o recorde', () => {
+    expect(conclui(tres, ok([1]), depois).sequencia).toBe(3)
+    expect(viraDia(tres, depois + 1)).toBe(tres)
+    const perdeu = viraDia({ ...tres, gelos: 0 }, depois + 2)
+    expect(perdeu).toMatchObject({ sequencia: 0, recorde: 3 })
+    expect(conclui(perdeu, ok([1]), depois + 2).sequencia).toBe(1)
+  })
+  it('o gelo protege um dia perdido, uma vez só', () => {
+    const p = viraDia(tres, depois + 2)
+    expect(p).toMatchObject({ sequencia: 3, gelos: 0, congelados: [depois + 1] })
+    expect(viraDia(p, depois + 2)).toBe(p)
+    expect(conclui(p, ok([1]), depois + 2).sequencia).toBe(4)
+  })
+  it('não gasta gelo se não cobrir todas as faltas', () => {
+    expect(viraDia(tres, depois + 3)).toMatchObject({ sequencia: 0, gelos: 1, congelados: [] })
+  })
+  it('perder a sequência e voltar no mesmo dia conta 1', () => {
+    expect(conclui({ ...tres, gelos: 0 }, ok([1]), depois + 9).sequencia).toBe(1)
+  })
+  it('vende gelo até o limite e só com sementes', () => {
+    expect(compraGelo({ ...zero, sementes: 99 }).gelos).toBe(1)
+    const p = compraGelo({ ...zero, sementes: 250 })
+    expect(p).toMatchObject({ gelos: 2, sementes: 150 })
+    expect(compraGelo(p)).toBe(p)
+  })
+})
+
+describe('missões e ganhos', () => {
+  it('paga cada missão uma vez e zera no dia seguinte', () => {
+    const p1 = conclui(zero, ok([1], [], 9), HOJE)
+    expect(ganhos(zero, p1, HOJE)).toEqual({ xp: 28, sementes: 25, missoes: ['Acerte 5 seguidas'], primeiraDoDia: true })
+    const p2 = conclui(p1, { ...ok([1], [], 10), desafio: 'd' }, HOJE)
+    expect(ganhos(p1, p2, HOJE)).toMatchObject({ xp: 30, sementes: 10 + 20 + 30, primeiraDoDia: false })
+    expect(conclui(p2, { ...ok([1], [], 10), desafio: 'd' }, HOJE).sementes - p2.sementes).toBe(10)
+    expect(missoes(p2, HOJE + 1).every((m) => m.feito === 0)).toBe(true)
+  })
+})
+
+describe('amigos', () => {
+  const c: Cartao = { id: 'abc123def', nome: 'Zé 🐦', dia: HOJE, xp: 50, xpSemana: 40, sequencia: 3, aves: 8 }
+  it('o link vai e volta, e links estragados são recusados', () => {
+    expect(decodifica(codifica(c))).toEqual(c)
+    for (const t of ['', '%%%', btoa('[]'), btoa('{}'), codifica({ ...c, xp: -1 }), codifica({ ...c, nome: ' ' })]) expect(decodifica(t)).toBeNull()
+    expect(decodifica(codifica({ ...c, nome: 'x'.repeat(500) }))!.nome).toHaveLength(20)
+  })
+  it('atualiza o amigo e ignora link antigo', () => {
+    const novo = { ...c, dia: HOJE + 1, xp: 70 }
+    expect(junta([c], novo)).toEqual([novo])
+    expect(junta([novo], c)).toEqual([novo])
+  })
+  it('a semana vai de segunda a domingo e zera o ranking', () => {
+    const seg = diaDe(new Date(2026, 11, 14))
+    expect(semanaDe(seg)).toBe(semanaDe(seg + 6))
+    expect(semanaDe(seg - 1)).toBe(semanaDe(seg) - 1)
+    const eu = meuCartao(conclui({ ...zero, nome: 'Eu' }, ok([1], [], 1), seg), seg)
+    expect(eu.xpSemana).toBe(12)
+    expect(ranking(eu, [{ ...c, dia: seg }], seg).map((x) => x.nome)).toEqual(['Zé 🐦', 'Eu'])
+    expect(ranking(eu, [{ ...c, dia: seg - 1 }], seg).map((x) => x.nome)).toEqual(['Eu', 'Zé 🐦'])
   })
 })

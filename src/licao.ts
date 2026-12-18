@@ -50,26 +50,44 @@ export function unidades(especies: Especie[]): Especie[][] {
   return us
 }
 
+export interface No { tipo: 'licao' | 'desafio'; alvos: Especie[]; reforco: Especie[]; chave: string }
+
+/** Passos de uma unidade na trilha: uma ou duas lições e um desafio com todos os pássaros. */
+export function nosDaUnidade(unidade: Especie[]): No[] {
+  const chave = unidade.map((e) => e.id).sort((a, b) => a - b).join('-')
+  const inicio = unidade.slice(0, 3), resto = unidade.slice(3)
+  return [
+    { tipo: 'licao', alvos: inicio, reforco: [], chave: `${chave}/1` },
+    ...(resto.length ? [{ tipo: 'licao' as const, alvos: resto, reforco: inicio, chave: `${chave}/2` }] : []),
+    { tipo: 'desafio', alvos: unidade, reforco: [], chave },
+  ]
+}
+
 /**
- * Cada espécie aparece em dois exercícios de tipos diferentes; as novas são apresentadas antes.
+ * Cada alvo aparece em dois exercícios de tipos diferentes; os novos são apresentados antes.
+ * `reforco` são pássaros da lição anterior, com um exercício cada.
  * `regiao` são as espécies da região: as alternativas erradas só saem daí.
  */
-export function montaLicao(unidade: Especie[], regiao: Especie[], conhecidas: ReadonlySet<number>, sorteio: Sorteio = Math.random): Passo[] {
+export function montaLicao(alvos: Especie[], regiao: Especie[], conhecidas: ReadonlySet<number>, reforco: Especie[] = [], sorteio: Sorteio = Math.random): Passo[] {
   const som = (e: Especie, n = Math.floor(sorteio() * e.sons.length)): Opcao => ({ especie: e, som: e.sons[n % e.sons.length] })
-  const exercicio = (e: Especie, tipo: Tipo, n: number): Exercicio => {
-    const daUnidade = embaralha(unidade.filter((x) => x.id !== e.id), sorteio)
-    const resto = embaralha(regiao.filter((x) => x.id !== e.id && !daUnidade.includes(x)), sorteio)
-    const erradas = [...daUnidade.slice(0, 2), ...resto, ...daUnidade.slice(2)].slice(0, 3)
+  const perto = [...alvos, ...reforco]
+  const exercicio = (e: Especie, tipo: Tipo, n?: number): Exercicio => {
+    const vizinhas = embaralha(perto.filter((x) => x.id !== e.id), sorteio)
+    const resto = embaralha(regiao.filter((x) => x.id !== e.id && !vizinhas.includes(x)), sorteio)
+    const erradas = [...vizinhas.slice(0, 2), ...resto, ...vizinhas.slice(2)].slice(0, 3)
     const alvo = som(e, n)
     return { tipo, alvo, opcoes: embaralha([alvo, ...erradas.map((x) => som(x))], sorteio) }
   }
-  const ordem = embaralha(unidade, sorteio)
+  const ordem = embaralha(alvos, sorteio)
   const passos: Passo[] = []
   ordem.forEach((e, i) => {
     if (!conhecidas.has(e.id)) passos.push({ tipo: 'conhecer', alvo: som(e, 0) })
     passos.push(exercicio(e, TIPOS[i % 3], 0))
   })
   // Segunda rodada com outra gravação, para aprender o canto e não o arquivo
-  embaralha(ordem.map((e, i) => exercicio(e, TIPOS[(i + 1) % 3], 1)), sorteio).forEach((p) => passos.push(p))
+  passos.push(...embaralha([
+    ...ordem.map((e, i) => exercicio(e, TIPOS[(i + 1) % 3], 1)),
+    ...reforco.map((e, i) => exercicio(e, TIPOS[i % 3])),
+  ], sorteio))
   return passos
 }

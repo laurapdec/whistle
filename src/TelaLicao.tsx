@@ -1,101 +1,74 @@
 import { useEffect, useRef, useState } from 'react'
+import { Credito, Ficha, Ondas, Tocar } from './canto'
+import { efeito } from './efeitos'
 import { montaLicao, type Especie, type Exercicio, type Opcao, type Passo } from './licao'
-import { xpDaLicao, type Resultado } from './progresso'
+import { Bento, Folha, Icone, plural } from './pecas'
+import type { Ganhos, Progresso, Resultado } from './progresso'
 import { midia, para, toca, useSom } from './som'
+import type { Aula } from './telas/Aprender'
+import { Semana } from './telas/Missoes'
 
 const PERGUNTA = {
   'ouvir-nome': 'Quem está cantando?',
   'ouvir-foto': 'Qual destes está cantando?',
   'foto-canto': 'Qual é o canto deste pássaro?',
 }
+interface Props { aula: Aula; regiao: Especie[]; p: Progresso; hoje: number; aoConcluir: (r: Resultado) => Ganhos; aoSair: () => void }
 
-function Tocar({ arquivo, texto, grande }: { arquivo: string; texto: string; grande?: boolean }) {
-  const tocando = useSom().arquivo === arquivo
-  return (
-    <button className={`tocar${grande ? ' grande' : ''}${tocando ? ' tocando' : ''}`} onClick={() => (tocando ? para() : toca(arquivo))}>
-      <Ondas />{tocando ? 'Parar' : texto}
-    </button>
-  )
-}
-const Ondas = () => <span className="ondas" aria-hidden="true"><i /><i /><i /><i /><i /></span>
-
-function Credito({ o }: { o: Opcao }) {
-  return (
-    <p className="credito">
-      Foto: <a href={o.especie.foto.fonte} target="_blank" rel="noreferrer">{o.especie.foto.credito}</a>.{' '}
-      Canto: <a href={o.som.fonte} target="_blank" rel="noreferrer">{o.som.credito}</a>. Áudio cortado e foto redimensionada.
-    </p>
-  )
-}
-
-/** Foto grande, nome e canto: aparece ao conhecer um pássaro e em toda resposta. */
-function Ficha({ o }: { o: Opcao }) {
-  return (
-    <figure className="ficha">
-      <img src={midia(o.especie.foto.arquivo)} alt={`Foto de ${o.especie.nome}`} />
-      <figcaption><strong>{o.especie.nome}</strong><em>{o.especie.cientifico}</em></figcaption>
-    </figure>
-  )
-}
-
-interface Props { unidade: Especie[]; regiao: Especie[]; conhecidas: ReadonlySet<number>; dias: number; aoConcluir: (r: Resultado) => void; aoSair: () => void }
-
-export function Licao({ unidade, regiao, conhecidas, dias, aoConcluir, aoSair }: Props) {
-  const [passos, setPassos] = useState<Passo[]>(() => montaLicao(unidade, regiao, conhecidas))
+export function TelaLicao({ aula, regiao, p, hoje, aoConcluir, aoSair }: Props) {
+  const [passos, setPassos] = useState<Passo[]>(() => montaLicao(aula.alvos, regiao, new Set(Object.keys(p.aves).map(Number)), aula.reforco))
   const [i, setI] = useState(0)
   const [acertos, setAcertos] = useState(0)
   const [erradas, setErradas] = useState<ReadonlySet<number>>(new Set())
-  const [total] = useState(() => passos.filter((p) => p.tipo !== 'conhecer').length)
+  const [seguidas, setSeguidas] = useState({ agora: 0, melhor: 0 })
+  const [total] = useState(() => passos.filter((x) => x.tipo !== 'conhecer').length)
   const [primeiros] = useState(passos.length)
+  const [ganhos, setGanhos] = useState<Ganhos | null>(null)
+  const [saindo, setSaindo] = useState(false)
   const som = useSom()
 
   // Deixa as fotos prontas para a resposta aparecer na hora
   useEffect(() => {
-    const fotos = new Set(passos.flatMap((p) => ('opcoes' in p ? p.opcoes : [p.alvo]).map((o) => o.especie.foto.arquivo)))
+    const fotos = new Set(passos.flatMap((x) => ('opcoes' in x ? x.opcoes : [x.alvo]).map((o) => o.especie.foto.arquivo)))
     fotos.forEach((f) => { new Image().src = midia(f) })
   }, [passos])
+
+  if (ganhos) return <Fim ganhos={ganhos} acertos={acertos} total={total} aula={aula} p={p} hoje={hoje} aoSair={aoSair} />
 
   const passo = passos[i]
   const avanca = () => {
     para()
-    if (i + 1 === passos.length) aoConcluir({ ids: unidade.map((e) => e.id), erradas, acertos })
-    setI(i + 1)
     scrollTo(0, 0)
+    if (i + 1 < passos.length) return setI(i + 1)
+    if (p.efeitos) efeito('fim')
+    setGanhos(aoConcluir({ ids: [...aula.alvos, ...aula.reforco].map((e) => e.id), erradas, acertos, total, seguidas: seguidas.melhor, desafio: aula.desafio }))
   }
   const responde = (certo: boolean) => {
+    if (p.efeitos) efeito(certo ? 'certo' : 'errado')
+    setSeguidas((s) => ({ agora: certo ? s.agora + 1 : 0, melhor: Math.max(s.melhor, certo ? s.agora + 1 : 0) }))
     if (certo) { if (i < primeiros) setAcertos((n) => n + 1) }
     else {
       setPassos((ps) => [...ps, passo]) // volta no fim da lição
       setErradas((s) => new Set(s).add(passo.alvo.especie.id))
     }
   }
-
-  if (!passo) {
-    return (
-      <main className="licao fim">
-        <h1>Lição concluída!</h1>
-        <p>Você acertou {acertos} de {total} de primeira.</p>
-        <dl className="ganhos">
-          <div><dt>XP</dt><dd>+{xpDaLicao(acertos)}</dd></div>
-          <div><dt>{dias === 1 ? 'Dia seguido' : 'Dias seguidos'}</dt><dd>{dias}</dd></div>
-        </dl>
-        <ul className="album">
-          {unidade.map((e) => <li key={e.id}><img src={midia(e.foto.arquivo)} alt="" /><span>{e.nome}</span></li>)}
-        </ul>
-        <button className="principal" onClick={aoSair}>Voltar às unidades</button>
-      </main>
-    )
-  }
   return (
     <main className="licao">
-      <div className="topo">
-        <button className="sair" onClick={aoSair} aria-label="Sair da lição">✕</button>
+      <div className="licao-topo">
+        <button className="so-icone" onClick={() => (i ? setSaindo(true) : aoSair())} aria-label="Sair da lição"><Icone nome="fechar" /></button>
         <progress value={i} max={passos.length} aria-label="Progresso da lição" />
       </div>
       {som.erro && <p className="aviso" role="alert">Não consegui tocar este canto. Confira a conexão e tente de novo.</p>}
       {passo.tipo === 'conhecer'
         ? <Conhecer key={i} o={passo.alvo} avanca={avanca} />
-        : <Pergunta key={i} p={passo} repete={i >= primeiros} responde={responde} avanca={avanca} />}
+        : <Pergunta key={i} p={passo} repete={i >= primeiros} seguidas={seguidas.agora} responde={responde} avanca={avanca} />}
+      {saindo && (
+        <Folha titulo="Sair da lição?" aoFechar={() => setSaindo(false)}>
+          <p>Se sair agora, você perde o XP desta lição.</p>
+          <button className="principal" onClick={() => setSaindo(false)}>Continuar jogando</button>
+          <button className="secundario perigo" onClick={aoSair}>Sair</button>
+        </Folha>
+      )}
     </main>
   )
 }
@@ -110,6 +83,7 @@ function Conhecer({ o, avanca }: { o: Opcao; avanca: () => void }) {
   useEffect(() => toca(o.som.arquivo), [o])
   return (
     <>
+      <p className="etiqueta">Pássaro novo</p>
       <Titulo>Conheça este canto</Titulo>
       <Ficha o={o} />
       <Tocar arquivo={o.som.arquivo} texto="Ouvir de novo" />
@@ -119,7 +93,7 @@ function Conhecer({ o, avanca }: { o: Opcao; avanca: () => void }) {
   )
 }
 
-function Pergunta({ p, repete, responde, avanca }: { p: Exercicio; repete: boolean; responde: (certo: boolean) => void; avanca: () => void }) {
+function Pergunta({ p, repete, seguidas, responde, avanca }: { p: Exercicio; repete: boolean; seguidas: number; responde: (certo: boolean) => void; avanca: () => void }) {
   const [escolha, setEscolha] = useState<Opcao | null>(null)
   const [respondida, setRespondida] = useState(false)
   const resposta = useRef<HTMLElement>(null)
@@ -132,7 +106,6 @@ function Pergunta({ p, repete, responde, avanca }: { p: Exercicio; repete: boole
   if (respondida && escolha) {
     return (
       <section ref={resposta} tabIndex={-1} className={`resposta ${certo ? 'certa' : 'errada'}`} aria-label="Resposta">
-        <h1>{certo ? 'Isso mesmo!' : `Era ${p.alvo.especie.nome}`}</h1>
         <Ficha o={p.alvo} />
         {certo ? <Tocar arquivo={p.alvo.som.arquivo} texto="Ouvir de novo" /> : (
           <div className="comparar">
@@ -145,8 +118,16 @@ function Pergunta({ p, repete, responde, avanca }: { p: Exercicio; repete: boole
           </div>
         )}
         <Credito o={p.alvo} />
-        {!certo && <Credito o={escolha} />}
-        <div className="rodape"><button className="principal" onClick={avanca}>Continuar</button></div>
+        <div className="rodape veredito">
+          <div className="veredito-texto">
+            <span className="selo"><Icone nome={certo ? 'certo' : 'fechar'} /></span>
+            <div>
+              <h1>{certo ? (seguidas >= 3 ? `${seguidas} seguidas!` : 'Isso mesmo!') : `Era ${p.alvo.especie.nome}`}</h1>
+              <p>{certo ? (repete ? 'Agora foi.' : '+2 XP') : 'Esta pergunta volta no fim da lição.'}</p>
+            </div>
+          </div>
+          <button className="principal" onClick={avanca}>Continuar</button>
+        </div>
       </section>
     )
   }
@@ -154,7 +135,7 @@ function Pergunta({ p, repete, responde, avanca }: { p: Exercicio; repete: boole
   const verifica = () => { para(); setRespondida(true); responde(certo) }
   return (
     <>
-      {repete && <p className="repete">Mais uma chance</p>}
+      {repete && <p className="etiqueta">Mais uma chance</p>}
       <Titulo>{PERGUNTA[p.tipo]}</Titulo>
       {p.tipo === 'foto-canto' ? <Ficha o={p.alvo} /> : <Tocar grande arquivo={p.alvo.som.arquivo} texto="Ouvir o canto" />}
       <div className={`opcoes ${p.tipo}`} role="group" aria-label="Opções">
@@ -169,5 +150,40 @@ function Pergunta({ p, repete, responde, avanca }: { p: Exercicio; repete: boole
       </div>
       <div className="rodape"><button className="principal" disabled={!escolha} onClick={verifica}>Verificar</button></div>
     </>
+  )
+}
+
+function Fim({ ganhos, acertos, total, aula, p, hoje, aoSair }: { ganhos: Ganhos; acertos: number; total: number; aula: Aula; p: Progresso; hoje: number; aoSair: () => void }) {
+  const [tela, setTela] = useState<'resultado' | 'sequencia'>('resultado')
+  if (tela === 'sequencia') {
+    return (
+      <main className="licao fim fim-sequencia" key="sequencia">
+        <Icone nome="chama" />
+        <strong className="numerao">{p.sequencia}</strong>
+        <Titulo>{p.sequencia === 1 ? 'dia seguido!' : 'dias seguidos!'}</Titulo>
+        <Semana p={p} hoje={hoje} />
+        <p>{p.sequencia === 1 ? 'Sua sequência começou. Volte amanhã para ela crescer.' : 'Volte amanhã para ela continuar.'}</p>
+        <div className="rodape"><button className="principal" onClick={aoSair}>Voltar à trilha</button></div>
+      </main>
+    )
+  }
+  return (
+    <main className="licao fim" key="resultado">
+      <Bento humor="canta" />
+      <Titulo>{acertos === total ? 'Perfeito!' : aula.tipo === 'desafio' ? 'Desafio vencido!' : aula.tipo === 'revisao' ? 'Revisão concluída!' : 'Lição concluída!'}</Titulo>
+      <ul className="numeros">
+        <li><Icone nome="raio" /><strong>+{ganhos.xp}</strong>XP</li>
+        <li><Icone nome="missoes" /><strong>{acertos}/{total}</strong>de primeira</li>
+        <li><Icone nome="semente" /><strong>+{ganhos.sementes}</strong>sementes</li>
+      </ul>
+      {ganhos.missoes.length > 0 && (
+        <div className="missoes-novas"><h2>{plural(ganhos.missoes.length, 'missão cumprida', 'missões cumpridas')}</h2>
+          {ganhos.missoes.map((m) => <p key={m}><Icone nome="certo" />{m}</p>)}</div>
+      )}
+      <ul className="previa">
+        {aula.alvos.map((e) => <li key={e.id}><img src={midia(e.foto.arquivo)} alt="" /><span>{e.nome}</span></li>)}
+      </ul>
+      <div className="rodape"><button className="principal" onClick={ganhos.primeiraDoDia ? () => { setTela('sequencia'); scrollTo(0, 0) } : aoSair}>{ganhos.primeiraDoDia ? 'Continuar' : 'Voltar à trilha'}</button></div>
+    </main>
   )
 }
