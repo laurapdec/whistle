@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { semanaDe } from './amigos'
+import { limpaVisual, type Visual } from './nivel'
 import { diaDe, interpreta, juntaConta, meuCartao, paraNuvem, type Progresso } from './progresso'
 
 // Endereço e chave pública ficam em .env.production. Sem eles, o app funciona sem contas.
@@ -10,7 +11,7 @@ const nuvem = url && chave ? createClient(url, chave, { auth: { detectSessionInU
 export const temNuvem = nuvem !== null
 
 export interface Conta { id: string; email: string; apelido: string }
-export interface Jogador { id: string; nome: string; xp: number; xp_semana: number; sequencia: number; aves: number; eu: boolean }
+export interface Jogador { id: string; nome: string; xp: number; xp_semana: number; sequencia: number; aves: number; eu: boolean; visual: Visual | null }
 export interface Convite { nome: string; sou_eu: boolean; ja_amigo: boolean }
 
 async function chama<T>(funcao: string, args: Record<string, unknown> = {}): Promise<T> {
@@ -119,6 +120,14 @@ export function useNuvem(p: Progresso, aplica: Aplica) {
 }
 export type Nuvem = ReturnType<typeof useNuvem>
 
+// Bancos criados antes dos desenhos não têm esta função: o ranking mostra a inicial do nome
+let temVisuais = true
+async function buscaVisuais(): Promise<Map<string, unknown>> {
+  if (!temVisuais) return new Map()
+  try { return new Map((await chama<{ id: string; visual: unknown }[]>('visuais')).map((x) => [x.id, x.visual])) }
+  catch (e) { if ((e as { code?: string }).code === 'PGRST202') temVisuais = false; return new Map() }
+}
+
 /** Ranking ao vivo: atualiza ao abrir, depois de salvar e a cada 20 s com a página à vista. */
 export function useRanking(conta: Conta | null | undefined, estado: string) {
   const [lista, setLista] = useState<Jogador[] | null>(null)
@@ -126,7 +135,8 @@ export function useRanking(conta: Conta | null | undefined, estado: string) {
   const busca = useCallback(async () => {
     try {
       const hoje = diaDe()
-      setLista(await chama<Jogador[]>('ranking', { p_semana: semanaDe(hoje), p_hoje: hoje }))
+      const [jogadores, visuais] = await Promise.all([chama<Omit<Jogador, 'visual'>[]>('ranking', { p_semana: semanaDe(hoje), p_hoje: hoje }), buscaVisuais()])
+      setLista(jogadores.map((j) => { const v = visuais.get(j.id); return { ...j, visual: v ? limpaVisual(v) : null } }))
       setErro(false)
     } catch { setErro(true) }
   }, [])

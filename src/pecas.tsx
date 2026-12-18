@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { Passaro } from './passaros'
 
 const TRACOS = {
   aprender: 'M4 11.5 12 4l8 7.5M6.5 10v9.5h11V10M10 19.5V14h4v5.5',
@@ -27,32 +28,7 @@ export function Icone({ nome }: { nome: NomeIcone }) {
 }
 
 /** Bento, o bem-te-vi do Whistle. */
-export function Bento({ humor = 'feliz', className = '' }: { humor?: 'feliz' | 'canta' | 'triste'; className?: string }) {
-  const id = useId()
-  return (
-    <svg className={`bento ${humor} ${className}`} viewBox="0 0 120 128" aria-hidden="true">
-      <clipPath id={id}><circle cx="60" cy="42" r="31" /></clipPath>
-      <path d="M84 92l24 20-9 5-25-14z" fill="#59432f" />
-      <path d="M50 113v9m-6 0h10M70 113v9m-4 0h10" stroke="#231d18" strokeWidth="4" strokeLinecap="round" fill="none" />
-      <ellipse cx="60" cy="80" rx="37" ry="36" fill="#7a5d45" />
-      <ellipse cx="60" cy="86" rx="28" ry="30" fill="#f6c915" />
-      <path d="M25 72c-7 14-4 28 8 35 5-10 6-23 2-34zM95 72c7 14 4 28-8 35-5-10-6-23-2-34z" fill="#59432f" />
-      <g clipPath={`url(#${id})`}>
-        <rect x="28" y="8" width="64" height="70" fill="#fff" />
-        <rect x="28" y="8" width="64" height="17" fill="#231d18" />
-        <path d="M28 34q32-7 64 0v18q-32 9-64 0z" fill="#231d18" />
-      </g>
-      <circle cx="60" cy="42" r="30" fill="none" stroke="#231d18" strokeWidth="2.500" />
-      <path d="M51 14q9-11 18 0-9 5-18 0z" fill="#f6c915" />
-      <circle cx="46" cy="42" r="6.500" fill="#fff" /><circle cx="74" cy="42" r="6.500" fill="#fff" />
-      <circle cx="47.500" cy={humor === 'triste' ? 44.500 : 42} r="3.600" fill="#231d18" /><circle cx="72.500" cy={humor === 'triste' ? 44.500 : 42} r="3.600" fill="#231d18" />
-      {humor === 'canta'
-        ? <><path d="M51 49l9-6 9 6-9 2z" fill="#8a7768" /><path d="M52 52l8 12 8-12-8 2z" fill="#8a7768" />
-            <path d="M98 30v-16l11-3v15" stroke="#23804a" strokeWidth="3.500" fill="none" strokeLinejoin="round" /><circle cx="95" cy="31" r="4" fill="#23804a" /><circle cx="106" cy="27" r="4" fill="#23804a" /></>
-        : <path d="M51 49l9-5 9 5-9 11z" fill="#8a7768" />}
-    </svg>
-  )
-}
+export const Bento = ({ humor = 'feliz' }: { humor?: 'feliz' | 'canta' }) => <Passaro humor={humor} className="bento" />
 
 /** Painel que sobe da base da tela. */
 export function Folha({ titulo, aoFechar, children }: { titulo: string; aoFechar: () => void; children: ReactNode }) {

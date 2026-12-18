@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { junta, limpaNome, semanaDe, valida, type Cartao } from './amigos'
+import { compraItem, limpaVisual, novidades, veste, type Ave as AveDesenhada, type Item, type Novidades, type Visual } from './nivel'
 import { REGIOES, type Especie, type No, type Regiao } from './licao'
 
 /** caixa: quanto maior, mais bem aprendido. vence: dia em que o pássaro volta para revisão. */
@@ -27,9 +28,13 @@ export interface Progresso {
   em: number
   /** Conta à qual este progresso pertence, ou vazio */
   dono: string
+  /** Pássaro desenhado e acessórios em uso */
+  visual: Visual
+  /** Acessórios comprados com sementes */
+  comprados: string[]
 }
 export interface Resultado { ids: number[]; erradas: ReadonlySet<number>; acertos: number; total: number; seguidas: number; desafio?: string }
-export interface Ganhos { xp: number; sementes: number; missoes: string[]; primeiraDoDia: boolean }
+export interface Ganhos { xp: number; sementes: number; missoes: string[]; primeiraDoDia: boolean; novidades: Novidades }
 
 const CHAVE = 'whistle-progresso'
 const INTERVALOS = [1, 2, 4, 8, 16, 32] // dias até a próxima revisão, por caixa
@@ -78,6 +83,8 @@ export function interpreta(texto: string | null, hoje: number): Progresso {
     efeitos: p.efeitos !== false,
     em: num(p.em),
     dono: typeof p.dono === 'string' ? p.dono : '',
+    visual: limpaVisual(p.visual),
+    comprados: lista(p.comprados).filter((d): d is string => typeof d === 'string'),
   }
 }
 
@@ -136,7 +143,7 @@ export function ganhos(antes: Progresso, depois: Progresso, hoje: number): Ganho
   const ja = prontas(antes, hoje)
   return {
     xp: depois.xp - antes.xp, sementes: depois.sementes - antes.sementes,
-    missoes: prontas(depois, hoje).filter((m) => !ja.includes(m)), primeiraDoDia: antes.ultimoDia !== hoje,
+    missoes: prontas(depois, hoje).filter((m) => !ja.includes(m)), primeiraDoDia: antes.ultimoDia !== hoje, novidades: novidades(antes, depois),
   }
 }
 
@@ -172,6 +179,7 @@ export function une(local: Progresso, outro: Progresso): Progresso {
     aves: { ...resto.aves, ...base.aves }, dias,
     congelados: [...new Set([...base.congelados, ...resto.congelados])].sort((a, b) => a - b),
     desafios: [...new Set([...base.desafios, ...resto.desafios])].sort(),
+    comprados: [...new Set([...base.comprados, ...resto.comprados])].sort(),
   }
 }
 
@@ -210,6 +218,8 @@ export function useProgresso() {
     p, hoje,
     muda: (parte: Partial<Pick<Progresso, 'regiao' | 'nome' | 'efeitos' | 'amigos'>>) => setP((x) => ({ ...x, ...parte, em: parte.nome === undefined ? x.em : Date.now() })),
     compra: () => setP((x) => { const y = compraGelo(x); return y === x ? x : { ...y, em: Date.now() } }),
+    veste: (escolha: AveDesenhada | Item) => setP((x) => { const y = veste(x, escolha); return y === x ? x : { ...y, em: Date.now() } }),
+    compraItem: (i: Item) => setP((x) => { const y = compraItem(x, i); return y === x ? x : { ...y, em: Date.now() } }),
     aplica: setP,
     adiciona: (c: Cartao) => setP((x) => ({ ...x, amigos: junta(x.amigos, c) })),
     concluiLicao: (r: Resultado): Ganhos => {

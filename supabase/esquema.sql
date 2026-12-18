@@ -67,6 +67,16 @@ language sql stable security definer set search_path = '' as $$
   order by 4 desc, 3 desc, 2
 $$;
 
+-- Pássaro desenhado e acessórios de cada um no ranking
+create or replace function public.visuais() returns table (id uuid, visual jsonb)
+language sql stable security definer set search_path = '' as $$
+  select j.id, case when octet_length((j.dados -> 'visual')::text) <= 500 then j.dados -> 'visual' end
+  from public.jogadores j
+  where j.id = auth.uid() or exists (
+    select 1 from public.amizades m
+    where (m.a = auth.uid() and m.b = j.id) or (m.b = auth.uid() and m.a = j.id))
+$$;
+
 create or replace function public.ver_convite(p_codigo text) returns table (nome text, sou_eu boolean, ja_amigo boolean)
 language sql stable security definer set search_path = '' as $$
   select j.nome, j.id = auth.uid(), exists (
@@ -103,10 +113,10 @@ end $$;
 revoke execute on function
   public.carregar(), public.salvar(integer, jsonb, text, integer, integer, integer, integer, integer, integer),
   public.ranking(integer, integer), public.ver_convite(text), public.aceitar_convite(text),
-  public.remover_amigo(uuid), public.apagar_conta()
+  public.remover_amigo(uuid), public.apagar_conta(), public.visuais()
 from public, anon;
 grant execute on function
   public.carregar(), public.salvar(integer, jsonb, text, integer, integer, integer, integer, integer, integer),
   public.ranking(integer, integer), public.ver_convite(text), public.aceitar_convite(text),
-  public.remover_amigo(uuid), public.apagar_conta()
+  public.remover_amigo(uuid), public.apagar_conta(), public.visuais()
 to authenticated;

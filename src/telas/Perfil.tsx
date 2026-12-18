@@ -1,19 +1,21 @@
 import { useState } from 'react'
 import { temNuvem, type Nuvem } from '../nuvem'
+import type { Ave, Item } from '../nivel'
 import { Folha, Icone } from '../pecas'
 import type { Progresso } from '../progresso'
-import { Avatar, CampoNome } from './Amigos'
+import { CampoNome } from './Amigos'
+import { Viveiro } from './Viveiro'
 
-export function Perfil({ p, muda, nuvem, criaConta }: { p: Progresso; nuvem: Nuvem; criaConta: () => void; muda: (x: { nome?: string; efeitos?: boolean }) => void }) {
+export function Perfil({ p, muda, nuvem, criaConta, veste, compraItem }: { p: Progresso; veste: (x: Ave | Item) => void; compraItem: (i: Item) => void; nuvem: Nuvem; criaConta: () => void; muda: (x: { nome?: string; efeitos?: boolean }) => void }) {
   const [edita, setEdita] = useState(false)
   const [apagando, setApagando] = useState<'' | 'pergunta' | 'indo' | 'erro'>('')
   const { conta, estado } = nuvem
   return (
     <div className="pagina">
       <div className="cabeca">
-        <Avatar c={p} />
         <div><h1>{p.nome || 'Seu perfil'}</h1><button className="texto" onClick={() => setEdita(true)}>{p.nome ? 'Mudar nome' : 'Escolher nome'}</button></div>
       </div>
+      <Viveiro p={p} veste={veste} compra={compraItem} />
       <h2>Números</h2>
       <ul className="numeros">
         <li><Icone nome="raio" /><strong>{p.xp}</strong>XP total</li>

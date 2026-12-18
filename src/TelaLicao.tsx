@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { Credito, Ficha, Ondas, Tocar } from './canto'
 import { efeito } from './efeitos'
 import { montaLicao, type Especie, type Exercicio, type Opcao, type Passo } from './licao'
-import { Bento, Folha, Icone, plural } from './pecas'
+import { AVES, dadosItem, tituloDe, type Ave, type Item } from './nivel'
+import { Passaro } from './passaros'
+import { Folha, Icone, plural } from './pecas'
 import type { Ganhos, Progresso, Resultado } from './progresso'
 import { midia, para, toca, useSom } from './som'
 import type { Aula } from './telas/Aprender'
@@ -13,9 +15,9 @@ const PERGUNTA = {
   'ouvir-foto': 'Qual destes está cantando?',
   'foto-canto': 'Qual é o canto deste pássaro?',
 }
-interface Props { aula: Aula; regiao: Especie[]; p: Progresso; hoje: number; aoConcluir: (r: Resultado) => Ganhos; aoSair: () => void }
+interface Props { aula: Aula; regiao: Especie[]; p: Progresso; hoje: number; veste: (x: Ave | Item) => void; aoConcluir: (r: Resultado) => Ganhos; aoSair: () => void }
 
-export function TelaLicao({ aula, regiao, p, hoje, aoConcluir, aoSair }: Props) {
+export function TelaLicao({ aula, regiao, p, hoje, veste, aoConcluir, aoSair }: Props) {
   const [passos, setPassos] = useState<Passo[]>(() => montaLicao(aula.alvos, regiao, new Set(Object.keys(p.aves).map(Number)), aula.reforco))
   const [i, setI] = useState(0)
   const [acertos, setAcertos] = useState(0)
@@ -33,7 +35,7 @@ export function TelaLicao({ aula, regiao, p, hoje, aoConcluir, aoSair }: Props) 
     fotos.forEach((f) => { new Image().src = midia(f) })
   }, [passos])
 
-  if (ganhos) return <Fim ganhos={ganhos} acertos={acertos} total={total} aula={aula} p={p} hoje={hoje} aoSair={aoSair} />
+  if (ganhos) return <Fim ganhos={ganhos} acertos={acertos} total={total} aula={aula} p={p} hoje={hoje} veste={veste} aoSair={aoSair} />
 
   const passo = passos[i]
   const avanca = () => {
@@ -153,8 +155,36 @@ function Pergunta({ p, repete, seguidas, responde, avanca }: { p: Exercicio; rep
   )
 }
 
-function Fim({ ganhos, acertos, total, aula, p, hoje, aoSair }: { ganhos: Ganhos; acertos: number; total: number; aula: Aula; p: Progresso; hoje: number; aoSair: () => void }) {
-  const [tela, setTela] = useState<'resultado' | 'sequencia'>('resultado')
+/** Subiu de nível ou liberou pássaros e acessórios. */
+function TelaNovidades({ ganhos: { novidades: n }, p, veste, avanca, botao }: { ganhos: Ganhos; p: Progresso; veste: (x: Ave | Item) => void; avanca: () => void; botao: string }) {
+  const ganhou = [...n.aves.map((x) => ({ x, nome: AVES[x].nome as string, usa: p.visual.ave === x, v: { ave: x, cabeca: '', rosto: '', pescoco: '' } as const })),
+    ...n.itens.map((x) => ({ x, nome: dadosItem(x).nome, usa: p.visual[dadosItem(x).lugar] === x, v: { ave: p.visual.ave, cabeca: '', rosto: '', pescoco: '', [dadosItem(x).lugar]: x } as Progresso['visual'] }))]
+  return (
+    <main className="licao fim">
+      <div className="palco grande"><Passaro visual={p.visual} humor="canta" /></div>
+      <Titulo>{n.nivel ? `Nível ${n.nivel}!` : ganhou.length > 1 ? 'Novidades para você!' : n.aves.length ? 'Novo pássaro!' : 'Novo acessório!'}</Titulo>
+      {n.nivel && tituloDe(n.nivel) !== tituloDe(n.nivel - 1) && <p>Você agora é {tituloDe(n.nivel).toLowerCase()}.</p>}
+      {ganhou.length > 0 && (
+        <ul className="ganhou">
+          {ganhou.map(({ x, nome, usa, v }) => (
+            <li key={x}><Passaro visual={v} corte={Object.hasOwn(AVES, x) ? 'rosto' : 'inteiro'} /><strong>{nome}</strong>
+              <button className="secundario" disabled={usa} onClick={() => veste(x)}>{usa ? 'Em uso' : 'Usar'}</button></li>
+          ))}
+        </ul>
+      )}
+      <div className="rodape"><button className="principal" onClick={avanca}>{botao}</button></div>
+    </main>
+  )
+}
+
+function Fim({ ganhos, acertos, total, aula, p, hoje, veste, aoSair }: { ganhos: Ganhos; veste: (x: Ave | Item) => void; acertos: number; total: number; aula: Aula; p: Progresso; hoje: number; aoSair: () => void }) {
+  const { nivel, aves, itens } = ganhos.novidades
+  const telas = ['resultado', ...(nivel || aves.length || itens.length ? ['novidades'] : []), ...(ganhos.primeiraDoDia ? ['sequencia'] : [])]
+  const [i, setI] = useState(0)
+  const tela = telas[i], ultima = i === telas.length - 1
+  const avanca = () => { if (ultima) aoSair(); else { setI(i + 1); scrollTo(0, 0) } }
+  const botao = ultima ? 'Voltar à trilha' : 'Continuar'
+  if (tela === 'novidades') return <TelaNovidades key="novidades" ganhos={ganhos} p={p} veste={veste} avanca={avanca} botao={botao} />
   if (tela === 'sequencia') {
     return (
       <main className="licao fim fim-sequencia" key="sequencia">
@@ -163,13 +193,13 @@ function Fim({ ganhos, acertos, total, aula, p, hoje, aoSair }: { ganhos: Ganhos
         <Titulo>{p.sequencia === 1 ? 'dia seguido!' : 'dias seguidos!'}</Titulo>
         <Semana p={p} hoje={hoje} />
         <p>{p.sequencia === 1 ? 'Sua sequência começou. Volte amanhã para ela crescer.' : 'Volte amanhã para ela continuar.'}</p>
-        <div className="rodape"><button className="principal" onClick={aoSair}>Voltar à trilha</button></div>
+        <div className="rodape"><button className="principal" onClick={avanca}>{botao}</button></div>
       </main>
     )
   }
   return (
     <main className="licao fim" key="resultado">
-      <Bento humor="canta" />
+      <Passaro visual={p.visual} humor="canta" />
       <Titulo>{acertos === total ? 'Perfeito!' : aula.tipo === 'desafio' ? 'Desafio vencido!' : aula.tipo === 'revisao' ? 'Revisão concluída!' : 'Lição concluída!'}</Titulo>
       <ul className="numeros">
         <li><Icone nome="raio" /><strong>+{ganhos.xp}</strong>XP</li>
@@ -183,7 +213,7 @@ function Fim({ ganhos, acertos, total, aula, p, hoje, aoSair }: { ganhos: Ganhos
       <ul className="previa">
         {aula.alvos.map((e) => <li key={e.id}><img src={midia(e.foto.arquivo)} alt="" /><span>{e.nome}</span></li>)}
       </ul>
-      <div className="rodape"><button className="principal" onClick={ganhos.primeiraDoDia ? () => { setTela('sequencia'); scrollTo(0, 0) } : aoSair}>{ganhos.primeiraDoDia ? 'Continuar' : 'Voltar à trilha'}</button></div>
+      <div className="rodape"><button className="principal" onClick={avanca}>{botao}</button></div>
     </main>
   )
 }

@@ -61,7 +61,7 @@ export function Missoes({ p, hoje, compra }: { p: Progresso; hoje: number; compr
             </button>
           </div>
         </div>
-        <p className="dica"><Bento /><span>Você ganha 10 sementes por lição, 15 por missão e 20 por desafio vencido.</span></p>
+        <p className="dica"><Bento /><span>Você ganha 10 sementes por lição, 15 por missão e 20 por desafio vencido. No Perfil, elas também compram acessórios.</span></p>
       </section>
     </div>
   )

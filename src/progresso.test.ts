@@ -71,7 +71,7 @@ describe('sequência e gelo', () => {
 describe('missões e ganhos', () => {
   it('paga cada missão uma vez e zera no dia seguinte', () => {
     const p1 = conclui(zero, ok([1], [], 9), HOJE)
-    expect(ganhos(zero, p1, HOJE)).toEqual({ xp: 28, sementes: 25, missoes: ['Acerte 5 seguidas'], primeiraDoDia: true })
+    expect(ganhos(zero, p1, HOJE)).toMatchObject({ xp: 28, sementes: 25, missoes: ['Acerte 5 seguidas'], primeiraDoDia: true })
     const p2 = conclui(p1, { ...ok([1], [], 10), desafio: 'd' }, HOJE)
     expect(ganhos(p1, p2, HOJE)).toMatchObject({ xp: 30, sementes: 10 + 20 + 30, primeiraDoDia: false })
     expect(conclui(p2, { ...ok([1], [], 10), desafio: 'd' }, HOJE).sementes - p2.sementes).toBe(10)

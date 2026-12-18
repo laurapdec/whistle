@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { decodifica, type Cartao } from './amigos'
 import dados from './catalogo.json'
 import { daRegiao, REGIOES, type Especie, type Regiao } from './licao'
+import { VISUAL } from './nivel'
+import { Passaro } from './passaros'
 import { aceitaConvite, temNuvem, useNuvem, verConvite, type Convite } from './nuvem'
 import { Bento, curto, Folha, Icone, plural, type NomeIcone } from './pecas'
 import { useProgresso } from './progresso'
@@ -57,7 +59,7 @@ function Regioes({ atual, escolhe }: { atual: Regiao | null; escolhe: (r: Regiao
 }
 
 export function App() {
-  const { p, hoje, muda, compra, adiciona, concluiLicao, aplica } = useProgresso()
+  const { p, hoje, muda, compra, adiciona, concluiLicao, aplica, veste, compraItem } = useProgresso()
   const nuvem = useNuvem(p, aplica)
   const [aba, setAba] = useState(leAba)
   const [curadoria, setCuradoria] = useState(location.hash === '#revisar')
@@ -94,7 +96,7 @@ export function App() {
   if (!p.regiao) {
     return (
       <main className="boas-vindas">
-        <Bento humor="canta" />
+        <div className="trio"><Passaro visual={{ ...VISUAL, ave: 'tucano' }} /><Bento humor="canta" /><Passaro visual={{ ...VISUAL, ave: 'arara' }} /></div>
         <h1>Que pássaro é esse?</h1>
         <p>Aprenda a reconhecer as aves do Brasil pelo canto, em lições de poucos minutos.</p>
         <h2>De onde são os pássaros?</h2>
@@ -106,7 +108,7 @@ export function App() {
   const especies = daRegiao(catalogo, p.regiao)
   if (aula) {
     const sai = () => { para(); setAula(null); history.replaceState(null, '', '#aprender'); setAba('aprender'); scrollTo(0, 0) }
-    return <TelaLicao aula={aula} regiao={especies} p={p} hoje={hoje} aoSair={sai} aoConcluir={concluiLicao} />
+    return <TelaLicao aula={aula} regiao={especies} p={p} hoje={hoje} veste={veste} aoSair={sai} aoConcluir={concluiLicao} />
   }
   const comeca = (a: Aula) => { history.pushState(null, '', '#licao'); setAula(a); scrollTo(0, 0) }
 
@@ -119,11 +121,11 @@ export function App() {
         <button className="medida" onClick={() => vai('perfil')} aria-label={`${p.xp} XP`}><Icone nome="raio" />{curto(p.xp)} XP</button>
       </header>
       <main>
-        {aba === 'aprender' && <Aprender p={p} hoje={hoje} especies={especies} comeca={comeca} />}
+        {aba === 'aprender' && <Aprender p={p} hoje={hoje} especies={especies} comeca={comeca} abrePerfil={() => vai('perfil')} />}
         {aba === 'colecao' && <Colecao p={p} especies={especies} />}
         {aba === 'missoes' && <Missoes p={p} hoje={hoje} compra={compra} />}
         {aba === 'amigos' && (temNuvem ? <AmigosAoVivo key={versaoAmigos} p={p} nuvem={nuvem} convidado={!!codigo} /> : <Amigos p={p} hoje={hoje} muda={muda} />)}
-        {aba === 'perfil' && <Perfil p={p} muda={muda} nuvem={nuvem} criaConta={() => vai('amigos')} />}
+        {aba === 'perfil' && <Perfil p={p} muda={muda} nuvem={nuvem} veste={veste} compraItem={compraItem} criaConta={() => vai('amigos')} />}
       </main>
       <nav className="abas" aria-label="Páginas">
         {(Object.entries(ABAS) as [Aba, string][]).map(([a, nome]) => (

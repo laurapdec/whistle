@@ -57,7 +57,9 @@ main { max-width: 34rem; margin: auto; padding: 0 1rem; }
 
 /* Boas-vindas */
 .boas-vindas { display: flex; flex-direction: column; gap: .8rem; padding-top: 1.2rem; padding-bottom: 2rem; text-align: center; }
-.boas-vindas .bento { width: 148px; margin: 0 auto; }
+.passaro { display: block; flex: none; }
+.trio { display: flex; justify-content: center; align-items: flex-end; }
+.trio .passaro { width: 104px; } .trio .bento { width: 150px; margin: 0 -18px; z-index: 1; }
 .boas-vindas h1 { font-size: clamp(2.1rem, 10vw, 2.8rem); font-weight: 800; }
 .boas-vindas h2 { margin-top: .6rem; }
 .regioes { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
@@ -72,6 +74,15 @@ main { max-width: 34rem; margin: auto; padding: 0 1rem; }
 .revisar strong { display: block; font-size: 1.1rem; }
 .revisar .icone { color: var(--amarelo); width: 30px; height: 30px; }
 .unidade { background: var(--amarelo); border-radius: 16px; padding: .9rem 1.1rem 1rem; }
+.cartao-nivel { display: flex; align-items: center; gap: .9rem; width: 100%; background: none; border: 2px solid var(--linha); border-radius: 16px; padding: .7rem 1rem .7rem .7rem; text-align: left; margin-bottom: 1rem; }
+.cartao-nivel > .passaro { width: 66px; background: var(--verde-claro); border-radius: 50%; }
+.barra-nivel { flex: 1; min-width: 0; width: 100%; display: grid; gap: .3rem; }
+.barra-nivel p { display: flex; justify-content: space-between; align-items: baseline; gap: .6rem; }
+.barra-nivel strong { font-size: 1.1rem; }
+.barra-nivel span, .barra-nivel small { color: var(--dorso); }
+.desenhos { display: flex; gap: .3rem; margin-top: .5rem; }
+.desenhos:empty { display: none; }
+.desenhos .passaro { width: 44px; height: 44px; background: #fff; border-radius: 50%; }
 .unidade h2 { font-weight: 800; }
 .unidade p { font-size: .95rem; margin-top: .15rem; }
 .caminho { display: flex; flex-direction: column; align-items: center; gap: 1.5rem; padding: 2.9rem 0 2.2rem; }
@@ -89,7 +100,7 @@ main { max-width: 34rem; margin: auto; padding: 0 1rem; }
 .balao { position: absolute; z-index: 2; left: 50%; top: -50px; transform: translateX(-50%); background: #fff; border: 2px solid var(--linha); border-radius: 12px; padding: .3rem .8rem; font-weight: 800; color: var(--verde); animation: boia 1.2s ease-in-out infinite alternate; pointer-events: none; }
 .balao::after { content: ''; position: absolute; left: 50%; bottom: -8px; width: 12px; height: 12px; background: #fff; border: solid var(--linha); border-width: 0 2px 2px 0; transform: translateX(-50%) rotate(45deg); }
 @keyframes boia { to { transform: translate(-50%, -6px); } }
-.caminho .bento { position: absolute; width: 88px; top: -8px; pointer-events: none; }
+.caminho .passaro { position: absolute; width: 88px; top: -24px; pointer-events: none; }
 .caminho .direita { left: 118px; } .caminho .esquerda { right: 118px; }
 .vazio { text-align: center; display: grid; justify-items: center; gap: .6rem; padding: 1rem 0; }
 .vazio .bento { width: 120px; }
@@ -158,7 +169,7 @@ progress::-moz-progress-bar { background: var(--amarelo); }
 .ranking li > * { display: flex; align-items: center; gap: .7rem; width: 100%; background: none; border: 0; text-align: left; padding: .7rem .4rem; }
 .ranking .eu { background: var(--amarelo-claro); border-radius: 14px; border-color: transparent; }
 .ranking b { width: 1.4rem; text-align: center; }
-.avatar { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 1.3rem; }
+.avatar { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 1.3rem; overflow: hidden; }
 .quem { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .quem small { display: block; color: var(--dorso); font-weight: 450; }
 .valor { font-weight: 750; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -174,6 +185,28 @@ progress::-moz-progress-bar { background: var(--amarelo); }
 .alternar button { border: 0; background: none; min-height: 44px; border-radius: 11px; font-weight: 700; color: var(--dorso); }
 .alternar button[aria-pressed='true'] { background: #fff; color: var(--mascara); box-shadow: 0 1px 3px rgb(35 29 24 / .2); }
 .vermelho { color: var(--vermelho); min-height: 44px; }
+.palco { display: grid; place-items: center; background: var(--verde-claro); border-radius: 20px; padding: .8rem; }
+.palco .passaro { width: 170px; }
+.palco.grande .passaro { width: 190px; animation: pula .5s ease-out 2; }
+.filtros { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--apagado); border-radius: 14px; padding: 4px; }
+.filtros button { border: 0; background: none; min-height: 44px; border-radius: 11px; font-weight: 700; font-size: .92rem; color: var(--dorso); padding: 0; }
+.filtros button[aria-pressed='true'] { background: #fff; color: var(--mascara); box-shadow: 0 1px 3px rgb(35 29 24 / .2); }
+.guarda-roupa { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; }
+.guarda-roupa button { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; gap: .15rem; background: #fff; border: 2px solid var(--linha); border-radius: 16px; padding: .5rem .3rem .6rem; font-size: .88rem; font-weight: 650; line-height: 1.2; }
+.guarda-roupa .passaro { width: 78px; height: 84px; }
+.guarda-roupa small { margin-top: auto; font-weight: 600; color: var(--verde); display: flex; align-items: center; }
+.guarda-roupa small .icone { width: 16px; height: 16px; }
+.guarda-roupa button[aria-pressed='true'] { border-color: var(--verde); background: var(--verde-claro); }
+.guarda-roupa .falta { background: var(--apagado); }
+.guarda-roupa .falta .passaro { opacity: .45; }
+.guarda-roupa .falta small { color: var(--dorso); }
+.tranca { position: absolute; top: .4rem; right: .4rem; color: var(--dorso); }
+.tranca .icone { width: 19px; height: 19px; }
+.ganhou { display: grid; gap: .6rem; }
+.ganhou li { display: flex; align-items: center; gap: .8rem; text-align: left; border: 2px solid var(--linha); border-radius: 16px; padding: .5rem .8rem; }
+.ganhou .passaro { width: 58px; height: 62px; }
+.ganhou strong { flex: 1; }
+.avatar .passaro { width: 100%; height: 100%; }
 .cabeca { display: flex; align-items: center; gap: 1rem; }
 .cabeca > div { min-width: 0; overflow-wrap: anywhere; }
 .cabeca .avatar { width: 76px; height: 76px; font-size: 2.1rem; }
@@ -232,7 +265,7 @@ progress::-moz-progress-bar { background: var(--amarelo); }
 .aviso { color: var(--vermelho); font-weight: 600; }
 
 .fim { text-align: center; padding-top: 1.4rem; gap: 1rem; }
-.fim > .bento { width: 132px; margin: 0 auto; animation: pula .5s ease-out 2; }
+.fim > .passaro { width: 140px; margin: -1rem auto 0; animation: pula .5s ease-out 2; }
 @keyframes pula { 40% { transform: translateY(-16px) rotate(-4deg); } }
 .fim h1 { font-size: 2.1rem; font-weight: 800; }
 .missoes-novas { background: var(--verde-claro); border-radius: 16px; padding: .8rem 1rem; text-align: left; }

@@ -1,21 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
 import { nosDaUnidade, unidades, type Especie, type No } from '../licao'
+import { AVES, listaAves, VISUAL } from '../nivel'
+import { Passaro } from '../passaros'
 import { Bento, Folha, Icone, plural } from '../pecas'
 import { noFeito, paraRevisar, proximaRevisao, type Progresso } from '../progresso'
 import { midia } from '../som'
+import { BarraNivel } from './Viveiro'
 
 export interface Aula { tipo: 'licao' | 'desafio' | 'revisao'; titulo: string; alvos: Especie[]; reforco: Especie[]; desafio?: string }
-interface Props { p: Progresso; hoje: number; especies: Especie[]; comeca: (a: Aula) => void }
+interface Props { p: Progresso; hoje: number; especies: Especie[]; comeca: (a: Aula) => void; abrePerfil: () => void }
 
 const CURVA = [0, 62, 84, 40, -30, -78, -66, -14]
 
-export function Aprender({ p, hoje, especies, comeca }: Props) {
+export function Aprender({ p, hoje, especies, comeca, abrePerfil }: Props) {
   const us = unidades(especies).map((u) => ({ especies: u, nos: nosDaUnidade(u) }))
   const atual = us.flatMap((u) => u.nos).find((n) => !noFeito(p, n))?.chave
   const pendentes = paraRevisar(p, especies, hoje)
   const [aberto, setAberto] = useState<{ no: No; unidade: number; numero: number } | null>(null)
   const ref = useRef<HTMLButtonElement>(null)
-  useEffect(() => { if (atual !== us[0]?.nos[0].chave) ref.current?.scrollIntoView({ block: 'center' }) }, [p.regiao])
+  useEffect(() => { if (atual && atual !== us[0]?.nos[0].chave) ref.current?.scrollIntoView({ block: 'center' }) }, [p.regiao])
 
   const gelou = p.congelados.includes(hoje - 1) && p.ultimoDia === hoje - 1
   let passo = 0
@@ -23,6 +26,10 @@ export function Aprender({ p, hoje, especies, comeca }: Props) {
 
   return (
     <div className="aprender">
+      <button className="cartao-nivel" onClick={abrePerfil} aria-label="Ver meu pássaro e acessórios">
+        <Passaro visual={p.visual} corte="rosto" />
+        <BarraNivel xp={p.xp} />
+      </button>
       {gelou && <p className="faixa-gelo"><Icone nome="gelo" />O gelo protegeu sua sequência ontem. Jogue hoje para continuar!</p>}
       {pendentes.length > 0 && (
         <button className="revisar" onClick={() => comeca({ tipo: 'revisao', titulo: 'Revisão', alvos: proximaRevisao(pendentes), reforco: [] })}>
@@ -35,6 +42,7 @@ export function Aprender({ p, hoje, especies, comeca }: Props) {
           <header className="unidade">
             <h2>Unidade {i + 1}</h2>
             <p>{u.especies.map((e) => e.nome).join(', ')}</p>
+            <div className="desenhos">{listaAves.filter((a) => u.especies.some((e) => e.id === AVES[a].especie)).map((a) => <Passaro key={a} visual={{ ...VISUAL, ave: a }} corte="rosto" />)}</div>
           </header>
           <ol className="caminho">
             {u.nos.map((no, j) => {
@@ -50,7 +58,7 @@ export function Aprender({ p, hoje, especies, comeca }: Props) {
                       : livre ? <img src={midia(no.alvos[0].foto.arquivo)} alt="" /> : <Icone nome="cadeado" />}
                     {feito && <span className="selo"><Icone nome="certo" /></span>}
                   </button>
-                  {ehAtual && <Bento humor="canta" className={x > 0 ? 'esquerda' : 'direita'} />}
+                  {ehAtual && <Passaro visual={p.visual} humor="canta" className={x > 0 ? 'esquerda' : 'direita'} />}
                 </li>
               )
             })}

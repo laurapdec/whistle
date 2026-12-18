@@ -1,13 +1,15 @@
 import { useState } from 'react'
 import { codifica, limpaNome, ranking, type Cartao } from '../amigos'
 import { removeAmigo, useRanking, type Jogador, type Nuvem } from '../nuvem'
+import { nivelDe, tituloDe, type Visual } from '../nivel'
+import { Passaro } from '../passaros'
 import { Bento, Folha, Icone, plural } from '../pecas'
 import { meuCartao, type Progresso } from '../progresso'
 import { FormConta } from './Conta'
 
 const cor = (id: string) => ['#f6c915', '#8fc9a3', '#e9a08f', '#a9cbe0', '#d3bfa9'][id.charCodeAt(0) % 5]
-export const Avatar = ({ c }: { c: Pick<Cartao, 'id' | 'nome'> }) =>
-  <span className="avatar" style={{ background: cor(c.id) }} aria-hidden="true">{[...c.nome][0]?.toUpperCase() ?? '?'}</span>
+export const Avatar = ({ c, visual }: { c: Pick<Cartao, 'id' | 'nome'>; visual?: Visual | null }) =>
+  <span className="avatar" style={{ background: cor(c.id) }} aria-hidden="true">{visual ? <Passaro visual={visual} corte="rosto" /> : [...c.nome][0]?.toUpperCase() ?? '?'}</span>
 
 export function CampoNome({ nome, salva, botao }: { nome: string; salva: (n: string) => void; botao: string }) {
   const [texto, setTexto] = useState(nome)
@@ -52,14 +54,13 @@ export function AmigosAoVivo({ p, nuvem, convidado }: { p: Progresso; nuvem: Nuv
   return (
     <div className="pagina">
       <h1>Ranking da semana</h1>
-      <p className="apoio">Atualiza sozinho e começa de novo toda segunda.</p>
       {(erro || nuvem.estado === 'erro') && <p className="aviso" role="alert">Sem conexão com o servidor. Seu jogo está guardado no aparelho. <button className="texto" onClick={() => { void nuvem.sincroniza(); void busca() }}>Tentar de novo</button></p>}
       {!lista ? !erro && <p className="apoio">Carregando...</p> : (
         <ol className="ranking">
           {lista.map((j, i) => {
             const linha = (
               <>
-                <b>{i + 1}</b><Avatar c={j} />
+                <b>{i + 1}</b><Avatar c={j} visual={j.eu ? p.visual : j.visual} />
                 <span className="quem"><strong>{j.nome || 'Sem nome'}{j.eu && ' (você)'}</strong><small>{plural(j.sequencia, 'dia seguido', 'dias seguidos')}</small></span>
                 <span className="valor">{j.xp_semana} XP</span>
               </>
@@ -68,12 +69,14 @@ export function AmigosAoVivo({ p, nuvem, convidado }: { p: Progresso; nuvem: Nuv
           })}
         </ol>
       )}
-      {lista?.length === 1 && <p className="apoio">Só você por aqui. Chame alguém!</p>}
+      {lista?.length === 1 && <p className="apoio">Só você por aqui</p>}
       <button className="principal" disabled={!nuvem.codigo} onClick={async () => setAviso(await compartilha(p.nome || 'Um amigo', `${pagina()}#convite=${nuvem.codigo}`))}>Convidar amigos</button>
       {aviso && <p className="aviso-ok" role="status">{aviso}</p>}
-      <p className="apoio">Quem abrir seu link e aceitar vira seu amigo no jogo. Basta mandar uma vez.</p>
+      <p className="apoio">Quem abrir seu link e aceitar vira seu amigo no jogo.</p>
       {aberto && (
         <Folha titulo={aberto.nome || 'Sem nome'} aoFechar={() => setAberto(null)}>
+          {aberto.visual && <div className="palco"><Passaro visual={aberto.visual} humor="canta" /></div>}
+          <p className="apoio">Nível {nivelDe(aberto.xp)}, {tituloDe(nivelDe(aberto.xp)).toLowerCase()}</p>
           <Numeros xp={aberto.xp} sequencia={aberto.sequencia} aves={aberto.aves} />
           <button className="secundario perigo" onClick={async () => {
             const { id } = aberto
@@ -119,7 +122,7 @@ export function Amigos({ p, hoje, muda }: Props) {
           const sou = c.id === p.id, idade = hoje - c.dia
           const linha = (
             <>
-              <b>{i + 1}</b><Avatar c={c} />
+              <b>{i + 1}</b><Avatar c={c} visual={sou ? p.visual : null} />
               <span className="quem"><strong>{c.nome}{sou && ' (você)'}</strong>
                 <small>{sou || idade <= 0 ? plural(c.sequencia, 'dia seguido', 'dias seguidos') : `placar de ${plural(idade, 'dia', 'dias')} atrás`}</small></span>
               <span className="valor">{c.xpSemana} XP</span>
@@ -128,7 +131,7 @@ export function Amigos({ p, hoje, muda }: Props) {
           return <li key={c.id} className={sou ? 'eu' : ''}>{sou ? <div>{linha}</div> : <button onClick={() => setAberto(c)}>{linha}</button>}</li>
         })}
       </ol>
-      {!p.amigos.length && <p className="apoio">Só você por aqui. Chame alguém!</p>}
+      {!p.amigos.length && <p className="apoio">Só você por aqui</p>}
       <button className="principal" onClick={async () => setAviso(await compartilha(p.nome, `${pagina()}#amigo=${codifica(eu)}`))}>{p.amigos.length ? 'Enviar meu placar' : 'Convidar amigos'}</button>
       {aviso && <p className="aviso-ok" role="status">{aviso}</p>}
       <p className="apoio">O link leva seu nome e seu placar de hoje. Para atualizar o ranking de um amigo, mande o link de novo. Peça o dele também, para ele aparecer aqui.</p>
