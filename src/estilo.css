@@ -141,7 +141,7 @@ progress::-moz-progress-bar { background: var(--amarelo); }
 .sequencia.apagada { background: var(--apagado); }
 .sequencia-topo { display: flex; justify-content: space-between; align-items: center; }
 .sequencia-topo strong { font-size: 4rem; line-height: .95; font-weight: 800; color: #a8420a; }
-.sequencia.apagada strong { color: var(--dorso); }
+.sequencia.apagada .sequencia-topo strong { color: var(--dorso); }
 .sequencia-topo .icone { width: 92px; height: 92px; }
 .semana { display: grid; grid-template-columns: repeat(7, 1fr); gap: .25rem; background: #fff; border-radius: 14px; padding: .7rem .4rem; text-align: center; font-weight: 700; font-size: .9rem; color: var(--dorso); }
 .semana b { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; margin: .25rem auto 0; background: var(--linha); color: #fff; }
@@ -158,10 +158,19 @@ progress::-moz-progress-bar { background: var(--amarelo); }
 .pronta progress::-webkit-progress-value { background: var(--verde); }
 .premio { display: flex; align-items: center; gap: .2rem; font-weight: 700; color: var(--verde); white-space: nowrap; }
 .premio .icone { width: 19px; height: 19px; }
+.cubo { position: relative; flex: none; display: block; width: 76px; height: 76px; border-radius: 13px; background: var(--gelo-claro); }
+.cubo svg { position: absolute; display: block; }
+.cubo .passaro { width: 74%; height: auto; left: 13%; top: 3%; }
+.cubo > svg:last-child { inset: 0; width: 100%; height: 100%; }
+.cubo.vago { background: none; border: 3px dashed #a9b9c2; }
+.estoque { display: flex; align-items: center; justify-content: space-between; gap: .8rem; background: #fff; border-radius: 14px; padding: .7rem .8rem; }
+.estoque p { font-size: .95rem; }
+.estoque strong { display: block; }
+.cubos { display: flex; gap: .4rem; }
+.cubos .cubo { width: 60px; height: 60px; }
+.faixa-gelo .cubo { width: 54px; height: 54px; }
 .gelo-loja { display: flex; gap: .9rem; border: 2px solid var(--linha); border-radius: 16px; padding: 1rem; }
 .gelo-loja p { margin: .2rem 0 .7rem; }
-.gelo-icone { flex: none; width: 58px; height: 58px; border-radius: 16px; display: grid; place-items: center; background: var(--gelo-claro); color: var(--gelo); }
-.gelo-icone .icone { width: 38px; height: 38px; }
 .dica { display: flex; align-items: center; gap: .8rem; color: var(--dorso); }
 .dica .bento { width: 62px; flex: none; }
 

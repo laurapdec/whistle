@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { nosDaUnidade, unidades, type Especie, type No } from '../licao'
 import { AVES, listaAves, VISUAL } from '../nivel'
+import { Cubo } from '../Gelo'
 import { Passaro } from '../passaros'
 import { Bento, Folha, Icone, plural } from '../pecas'
 import { noFeito, paraRevisar, proximaRevisao, type Progresso } from '../progresso'
@@ -30,7 +31,7 @@ export function Aprender({ p, hoje, especies, comeca, abrePerfil }: Props) {
         <Passaro visual={p.visual} corte="rosto" />
         <BarraNivel xp={p.xp} />
       </button>
-      {gelou && <p className="faixa-gelo"><Icone nome="gelo" />O gelo protegeu sua sequência ontem. Jogue hoje para continuar!</p>}
+      {gelou && <p className="faixa-gelo"><Cubo visual={p.visual} />O gelo protegeu sua sequência ontem. Jogue hoje para continuar!</p>}
       {pendentes.length > 0 && (
         <button className="revisar" onClick={() => comeca({ tipo: 'revisao', titulo: 'Revisão', alvos: proximaRevisao(pendentes), reforco: [] })}>
           <Icone nome="revisar" />

@@ -1,4 +1,5 @@
 import { semanaDe } from '../amigos'
+import { Cubo, Estoque } from '../Gelo'
 import { Barra, Bento, Icone, plural } from '../pecas'
 import { MAX_GELOS, missoes, PRECO_GELO, type Progresso } from '../progresso'
 
@@ -35,6 +36,7 @@ export function Missoes({ p, hoje, compra }: { p: Progresso; hoje: number; compr
         </div>
         <Semana p={p} hoje={hoje} />
         <p>{jogou ? 'Hoje já está garantido. Volte amanhã!' : p.sequencia ? 'Faça uma lição hoje para não perder a sequência.' : 'Faça uma lição para começar uma sequência.'} Recorde: {plural(p.recorde, 'dia', 'dias')}.</p>
+        <Estoque gelos={p.gelos} visual={p.visual} />
       </section>
 
       <section>
@@ -52,7 +54,7 @@ export function Missoes({ p, hoje, compra }: { p: Progresso; hoje: number; compr
       <section>
         <h2>Loja</h2>
         <div className="gelo-loja">
-          <span className="gelo-icone"><Icone nome="gelo" /></span>
+          <Cubo visual={p.visual} />
           <div>
             <h3>Gelo da sequência</h3>
             <p>Protege sua sequência quando você fica um dia sem jogar. É usado sozinho. Você tem {p.gelos} de {MAX_GELOS}.</p>
