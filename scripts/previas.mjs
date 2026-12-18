@@ -27,8 +27,10 @@ function imagem(visual) {
 }
 // Sangra até a borda: o celular é quem arredonda. O rosto fica no círculo central, que o Android nunca corta.
 function icone(visual) {
-  const ave = renderToStaticMarkup(createElement(Passaro, { visual, humor: 'canta', corte: 'rosto' })).replace('<svg ', '<svg width="512" height="512" ').replace(/viewBox="[^"]*"/, `viewBox="${visual.cabeca || visual.ave === 'quero' ? '-6 -34 132 132' : '4 -20 112 112'}"`)
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><rect width="512" height="512" fill="#23804a"/><circle cx="256" cy="262" r="212" fill="#ffe9a8"/>${ave}</svg>`
+  // Mais longe com acessório no pescoço, para ele caber inteiro; mais perto sem nada na cabeça
+  const quadro = visual.pescoco ? '-11 -24 142 142' : visual.cabeca || visual.ave === 'quero' ? '-6 -34 132 132' : '4 -20 112 112'
+  const ave = renderToStaticMarkup(createElement(Passaro, { visual, humor: 'canta', corte: 'rosto' })).replace('<svg ', '<svg width="512" height="512" ').replace(/viewBox="[^"]*"/, `viewBox="${quadro}"`)
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><rect width="512" height="512" fill="#f07c1d"/><circle cx="256" cy="262" r="212" fill="#ffe9a8"/>${ave}</svg>`
 }
 const base = JSON.parse(await readFile('public/manifest.webmanifest', 'utf8'))
 const manifesto = (codigo) => JSON.stringify({ ...base, start_url: '../', scope: '../', icons: [{ src: `${codigo}.png`, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }] })
