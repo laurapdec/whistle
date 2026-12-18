@@ -34,6 +34,11 @@ export function junta(amigos: Cartao[], novo: Cartao): Cartao[] {
   return [...amigos.filter((a) => a.id !== novo.id), novo]
 }
 
+/** Linha de chegada da corrida da semana: sempre à frente de quem lidera. */
+export function chegada(lider: number): number {
+  for (let escala = 100; ; escala *= 10) for (const n of [1, 2.5, 5]) if (n * escala > lider) return n * escala
+}
+
 export function ranking(eu: Cartao, amigos: Cartao[], hoje: number): Cartao[] {
   const atual = (a: Cartao) => (semanaDe(a.dia) === semanaDe(hoje) ? a : { ...a, xpSemana: 0 })
   return [eu, ...amigos.map(atual)].sort((a, b) => b.xpSemana - a.xpSemana || b.xp - a.xp)

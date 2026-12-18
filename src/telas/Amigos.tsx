@@ -6,10 +6,7 @@ import { Passaro } from '../passaros'
 import { Bento, Folha, Icone, plural } from '../pecas'
 import { meuCartao, type Progresso } from '../progresso'
 import { FormConta } from './Conta'
-
-const cor = (id: string) => ['#f6c915', '#8fc9a3', '#e9a08f', '#a9cbe0', '#d3bfa9'][id.charCodeAt(0) % 5]
-export const Avatar = ({ c, visual }: { c: Pick<Cartao, 'id' | 'nome'>; visual?: Visual | null }) =>
-  <span className="avatar" style={{ background: cor(c.id) }} aria-hidden="true">{visual ? <Passaro visual={visual} corte="rosto" /> : [...c.nome][0]?.toUpperCase() ?? '?'}</span>
+import { Corrida } from './Corrida'
 
 export function CampoNome({ nome, salva, botao }: { nome: string; salva: (n: string) => void; botao: string }) {
   const [texto, setTexto] = useState(nome)
@@ -56,18 +53,9 @@ export function AmigosAoVivo({ p, nuvem, convidado, deQuem }: { p: Progresso; nu
       <h1>Ranking da semana</h1>
       {(erro || nuvem.estado === 'erro') && <p className="aviso" role="alert">Sem conexão com o servidor. Seu jogo está guardado no aparelho. <button className="texto" onClick={() => { void nuvem.sincroniza(); void busca() }}>Tentar de novo</button></p>}
       {!lista ? !erro && <p className="apoio">Carregando...</p> : (
-        <ol className="ranking">
-          {lista.map((j, i) => {
-            const linha = (
-              <>
-                <b>{i + 1}</b><Avatar c={j} visual={j.eu ? p.visual : j.visual} />
-                <span className="quem"><strong>{j.nome || 'Sem nome'}{j.eu && ' (você)'}</strong><small>{plural(j.sequencia, 'dia seguido', 'dias seguidos')}</small></span>
-                <span className="valor">{j.xp_semana} XP</span>
-              </>
-            )
-            return <li key={j.id} className={j.eu ? 'eu' : ''}>{j.eu ? <div>{linha}</div> : <button onClick={() => setAberto(j)}>{linha}</button>}</li>
-          })}
-        </ol>
+        <Corrida abre={(id) => setAberto(lista.find((j) => j.id === id) ?? null)} lista={lista.map((j) => ({
+          id: j.id, nome: j.nome, eu: j.eu, xp: j.xp_semana, detalhe: plural(j.sequencia, 'dia seguido', 'dias seguidos'), visual: j.eu ? p.visual : j.visual,
+        }))} />
       )}
       {lista?.length === 1 && <p className="apoio">Só você por aqui</p>}
       <div className="previa-convite"><Passaro visual={p.visual} humor="canta" /><p><strong>Seu convite vai com a sua cara</strong>O link mostra seu pássaro. Para mudar, vista outro no Perfil.</p></div>
@@ -118,20 +106,13 @@ export function Amigos({ p, hoje, muda }: Props) {
     <div className="pagina">
       <h1>Ranking da semana</h1>
       <p className="apoio">Começa de novo toda segunda.</p>
-      <ol className="ranking">
-        {ranking(eu, p.amigos, hoje).map((c, i) => {
-          const sou = c.id === p.id, idade = hoje - c.dia
-          const linha = (
-            <>
-              <b>{i + 1}</b><Avatar c={c} visual={sou ? p.visual : null} />
-              <span className="quem"><strong>{c.nome}{sou && ' (você)'}</strong>
-                <small>{sou || idade <= 0 ? plural(c.sequencia, 'dia seguido', 'dias seguidos') : `placar de ${plural(idade, 'dia', 'dias')} atrás`}</small></span>
-              <span className="valor">{c.xpSemana} XP</span>
-            </>
-          )
-          return <li key={c.id} className={sou ? 'eu' : ''}>{sou ? <div>{linha}</div> : <button onClick={() => setAberto(c)}>{linha}</button>}</li>
-        })}
-      </ol>
+      <Corrida abre={(id) => setAberto(p.amigos.find((a) => a.id === id) ?? null)} lista={ranking(eu, p.amigos, hoje).map((c) => {
+        const sou = c.id === p.id, idade = hoje - c.dia
+        return {
+          id: c.id, nome: c.nome, eu: sou, xp: c.xpSemana, visual: sou ? p.visual : null,
+          detalhe: sou || idade <= 0 ? plural(c.sequencia, 'dia seguido', 'dias seguidos') : `placar de ${plural(idade, 'dia', 'dias')} atrás`,
+        }
+      })} />
       {!p.amigos.length && <p className="apoio">Só você por aqui</p>}
       <button className="principal" onClick={async () => setAviso(await compartilha(p.nome, `${pagina()}#amigo=${codifica(eu)}`))}>{p.amigos.length ? 'Enviar meu placar' : 'Convidar amigos'}</button>
       {aviso && <p className="aviso-ok" role="status">{aviso}</p>}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { codifica, decodifica, junta, ranking, semanaDe, type Cartao } from './amigos'
+import { chegada, codifica, decodifica, junta, ranking, semanaDe, type Cartao } from './amigos'
 import type { Especie } from './licao'
 import { juntaConta, paraNuvem, une, compraGelo, conclui, diaDe, ganhos, interpreta, meuCartao, missoes, paraRevisar, viraDia } from './progresso'
 
@@ -90,6 +90,9 @@ describe('amigos', () => {
     const novo = { ...c, dia: HOJE + 1, xp: 70 }
     expect(junta([c], novo)).toEqual([novo])
     expect(junta([novo], c)).toEqual([novo])
+  })
+  it('a chegada fica sempre à frente de quem lidera', () => {
+    expect([0, 99, 100, 249, 250, 999, 1000, 12480].map(chegada)).toEqual([100, 100, 250, 250, 500, 1000, 2500, 25000])
   })
   it('a semana vai de segunda a domingo e zera o ranking', () => {
     const seg = diaDe(new Date(2026, 11, 14))

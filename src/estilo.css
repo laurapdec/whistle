@@ -165,11 +165,22 @@ progress::-moz-progress-bar { background: var(--amarelo); }
 .dica { display: flex; align-items: center; gap: .8rem; color: var(--dorso); }
 .dica .bento { width: 62px; flex: none; }
 
-.ranking li { border-bottom: 2px solid var(--linha); }
-.ranking li > * { display: flex; align-items: center; gap: .7rem; width: 100%; background: none; border: 0; text-align: left; padding: .7rem .4rem; }
-.ranking .eu { background: var(--amarelo-claro); border-radius: 14px; border-color: transparent; }
-.ranking b { width: 1.4rem; text-align: center; }
-.avatar { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 1.3rem; overflow: hidden; }
+.corrida { display: grid; gap: .4rem; }
+.meta { justify-self: end; background: var(--mascara); color: #fff; border-radius: 99px; padding: .15rem .75rem; font-weight: 700; font-size: .88rem; }
+.ranking { border-radius: 18px; overflow: hidden; background: #cfeccf; }
+.ranking li + li { border-top: 3px dashed #fff; }
+.ranking li > * { display: block; width: 100%; background: none; border: 0; text-align: left; padding: .6rem 0 0; }
+.ranking .eu { background: var(--amarelo-claro); }
+.placa { display: flex; align-items: center; gap: .6rem; padding: 0 .9rem; }
+.placa b { font-size: 1.25rem; font-weight: 800; }
+/* O chão é a faixa de terra; a chegada é o xadrez no fim da pista */
+.pista { position: relative; display: block; height: 98px; overflow: hidden; background:
+  repeating-conic-gradient(var(--mascara) 0 25%, #fff 0 50%) right 12px bottom 0 / 14px 14px repeat-y,
+  linear-gradient(#b9834f, #b9834f) left bottom / 100% 14px no-repeat; }
+.corredor { position: absolute; bottom: 3px; left: calc(6px + var(--p) * (100% - 96px)); width: 72px; transition: left .8s ease-out; animation: larga 1.1s ease-out; }
+.corredor .passaro { width: 72px; animation: corre .42s ease-in-out var(--atraso) infinite alternate; transform-origin: 50% 100%; }
+@keyframes larga { from { left: 6px; } }
+@keyframes corre { from { transform: rotate(-4deg); } to { transform: translateY(-4px) rotate(4deg); } }
 .quem { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .quem small { display: block; color: var(--dorso); font-weight: 450; }
 .valor { font-weight: 750; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -209,10 +220,8 @@ progress::-moz-progress-bar { background: var(--amarelo); }
 .ganhou li { display: flex; align-items: center; gap: .8rem; text-align: left; border: 2px solid var(--linha); border-radius: 16px; padding: .5rem .8rem; }
 .ganhou .passaro { width: 58px; height: 62px; }
 .ganhou strong { flex: 1; }
-.avatar .passaro { width: 100%; height: 100%; }
 .cabeca { display: flex; align-items: center; gap: 1rem; }
 .cabeca > div { min-width: 0; overflow-wrap: anywhere; }
-.cabeca .avatar { width: 76px; height: 76px; font-size: 2.1rem; }
 .numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: .6rem; width: 100%; }
 .pagina .numeros { grid-template-columns: 1fr 1fr; }
 .numeros li { border: 2px solid var(--linha); border-radius: 16px; padding: .7rem; font-size: .88rem; color: var(--dorso); text-align: left; }
