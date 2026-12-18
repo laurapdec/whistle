@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { decodifica, type Cartao } from './amigos'
 import dados from './catalogo.json'
 import { daRegiao, REGIOES, type Especie, type Regiao } from './licao'
-import { leCodigoVisual, VISUAL, type Visual } from './nivel'
+import { codigoVisual, leCodigoVisual, VISUAL, type Visual } from './nivel'
 import { Passaro } from './passaros'
 import { aceitaConvite, temNuvem, useNuvem, verConvite, type Convite } from './nuvem'
 import { Bento, curto, Folha, Icone, plural, type NomeIcone } from './pecas'
@@ -90,6 +90,14 @@ export function App() {
     addEventListener('popstate', f)
     return () => removeEventListener('popstate', f)
   }, [])
+
+  // O celular lê estes links ao adicionar à tela inicial; scripts/previas.mjs gera os arquivos no build
+  const icone = codigoVisual(p.visual)
+  useEffect(() => {
+    if (!import.meta.env.PROD) return
+    document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute('href', `./i/${icone}.png`)
+    document.querySelector('link[rel="manifest"]')?.setAttribute('href', `./i/${icone}.webmanifest`)
+  }, [icone])
 
   const vai = (a: Aba) => { if (a !== aba) history.pushState(null, '', `#${a}`); setAba(a); scrollTo(0, 0) }
   if (curadoria) return <Revisao catalogo={catalogo} />
